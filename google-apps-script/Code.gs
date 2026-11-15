@@ -5,7 +5,7 @@ function doPost(e) {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Clinician Signups');
     if (!sheet) {
       sheet = SpreadsheetApp.getActiveSpreadsheet().insertSheet('Clinician Signups');
-      sheet.appendRow(['Timestamp', 'Name', 'Email', 'Phone', 'Role', 'Preference', 'Shifts', 'Notes', 'IsRetired']);
+      sheet.appendRow(['Timestamp', 'Name', 'Email', 'Phone', 'Role', 'Preference', 'Shifts', 'Notes', 'IsRetired', 'IsCaseMgmt']);
     }
 
     var shifts = Array.isArray(data.shifts) ? data.shifts.join('\n') : String(data.shifts);
@@ -19,7 +19,8 @@ function doPost(e) {
       data.preference || '',
       shifts,
       data.notes || '',
-      data.isRetired || false
+      data.isRetired || false,
+      data.isCaseMgmt || false
     ]);
 
     var icsShifts = shifts;
@@ -267,11 +268,16 @@ function doGet(e) {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Clinician Signups');
     var counts = {};
     var retiredCounts = {};
+    var caseMgmtCounts = {};
+    var traineeCounts = {};
     if (sheet) {
       var data = sheet.getDataRange().getValues();
       for (var i = 1; i < data.length; i++) {
         var shiftsCell = data[i][6];
         var isRetired = data[i][8] === true || data[i][8] === 'true' || data[i][8] === 'TRUE';
+        var isCaseMgmt = data[i][9] === true || data[i][9] === 'true' || data[i][9] === 'TRUE';
+        var roleText = String(data[i][4] || '').trim().toLowerCase();
+        var isTrainee = roleText === 'resident' || roleText === 'fellow';
         if (!shiftsCell) continue;
         var shiftLines = String(shiftsCell).split('\n');
         shiftLines.forEach(function(line) {
@@ -285,11 +291,17 @@ function doGet(e) {
             if (isRetired) {
               retiredCounts[key] = (retiredCounts[key] || 0) + 1;
             }
+            if (isCaseMgmt) {
+              caseMgmtCounts[key] = (caseMgmtCounts[key] || 0) + 1;
+            }
+            if (isTrainee) {
+              traineeCounts[key] = (traineeCounts[key] || 0) + 1;
+            }
           }
         });
       }
     }
-    return ContentService.createTextOutput(JSON.stringify({ counts: counts, retiredCounts: retiredCounts }))
+    return ContentService.createTextOutput(JSON.stringify({ counts: counts, retiredCounts: retiredCounts, caseMgmtCounts: caseMgmtCounts, traineeCounts: traineeCounts }))
       .setMimeType(ContentService.MimeType.JSON);
   }
 
@@ -435,17 +447,20 @@ function doGet(e) {
   }
 
   if (params.type === 'verify-reminders') {
-    var reminderSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Volunteer Reminders');
-    var volSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Student Volunteers');
-    var mismatches = [];
-    if (reminderSheet && volSheet) {
-      var volData = volSheet.getDataRange().getValues();
-      var volEmails = {};
-      for (var i = 1; i < volData.length; i++) {
-        var email = String(volData[i][2] || '').toLowerCase().trim();
-        var shifts = String(volData[i][8] || '');
-        if (!volEmails[email]) volEmails[email] = { name: volData[i][1], shifts: '' };
-        volEmails[email].shifts += shifts + '\n';
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var allMismatches = [];
+
+    function crossCheck_(reminderSheetName, signupSheetName, emailCol, shiftsCol, category) {
+      var reminderSheet = ss.getSheetByName(reminderSheetName);
+      var signupSheet = ss.getSheetByName(signupSheetName);
+      if (!reminderSheet || !signupSheet) return;
+      var signupData = signupSheet.getDataRange().getValues();
+      var signupEmails = {};
+      for (var i = 1; i < signupData.length; i++) {
+        var email = String(signupData[i][emailCol] || '').toLowerCase().trim();
+        var shifts = String(signupData[i][shiftsCol] || '');
+        if (!signupEmails[email]) signupEmails[email] = { name: signupData[i][1], shifts: '' };
+        signupEmails[email].shifts += shifts + '\n';
       }
       var remData = reminderSheet.getDataRange().getValues();
       var seen = {};
@@ -456,14 +471,40 @@ function doGet(e) {
         var key = remEmail + '|' + remShift;
         if (seen[key]) continue;
         seen[key] = true;
-        if (!volEmails[remEmail]) {
-          mismatches.push({ email: remEmail, name: remName, shift: remShift, issue: 'not in Student Volunteers' });
-        } else if (volEmails[remEmail].shifts.indexOf(remShift.split(' — ')[0]) === -1) {
-          mismatches.push({ email: remEmail, name: remName, shift: remShift, issue: 'shift not found in Student Volunteers' });
+        if (!signupEmails[remEmail]) {
+          allMismatches.push({ category: category, email: remEmail, name: remName, shift: remShift, issue: 'not in ' + signupSheetName });
+        } else if (signupEmails[remEmail].shifts.indexOf(remShift.split(' — ')[0]) === -1) {
+          allMismatches.push({ category: category, email: remEmail, name: remName, shift: remShift, issue: 'shift not found in ' + signupSheetName });
+        }
+      }
+      var signupSeen = {};
+      for (var i = 1; i < signupData.length; i++) {
+        var sEmail = String(signupData[i][emailCol] || '').toLowerCase().trim();
+        var sName = String(signupData[i][1] || '');
+        var sShifts = String(signupData[i][shiftsCol] || '').split('\n');
+        for (var j = 0; j < sShifts.length; j++) {
+          var shiftLine = sShifts[j].trim();
+          if (!shiftLine) continue;
+          var sKey = sEmail + '|' + shiftLine;
+          if (signupSeen[sKey]) continue;
+          signupSeen[sKey] = true;
+          var found = false;
+          for (var r = 1; r < remData.length; r++) {
+            var rEmail = String(remData[r][0] || '').toLowerCase().trim();
+            var rShift = String(remData[r][2] || '');
+            if (rEmail === sEmail && rShift.indexOf(shiftLine.split(' — ')[0]) !== -1) { found = true; break; }
+          }
+          if (!found) {
+            allMismatches.push({ category: category, email: sEmail, name: sName, shift: shiftLine, issue: 'in ' + signupSheetName + ' but no reminder scheduled' });
+          }
         }
       }
     }
-    return ContentService.createTextOutput(JSON.stringify({ mismatches: mismatches }))
+
+    crossCheck_('Volunteer Reminders', 'Student Volunteers', 2, 8, 'volunteer');
+    crossCheck_('Clinician Reminders', 'Clinician Signups', 2, 6, 'clinician');
+
+    return ContentService.createTextOutput(JSON.stringify({ mismatches: allMismatches }))
       .setMimeType(ContentService.MimeType.JSON);
   }
 
