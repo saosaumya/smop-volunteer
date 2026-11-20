@@ -27,6 +27,7 @@ function doPost(e) {
     if (data.shiftsStructured && Array.isArray(data.shiftsStructured)) {
       icsShifts = data.shiftsStructured;
     }
+    var supportKey = supportRoleKey_(data);
     var icsContent = buildIcs(icsShifts, data.name, data.email, 'clinician');
     var icsBlob = Utilities.newBlob(icsContent, 'text/calendar; method=REQUEST', 'invite.ics');
 
@@ -35,7 +36,7 @@ function doPost(e) {
         to: data.email,
         cc: 'ssao@stanford.edu,yanethp@stanford.edu',
         subject: 'SMOP Clinician Volunteer - Sign-Up Confirmation',
-        body: 'Hi ' + data.name + ',\n\n'
+        body: supportKey ? buildSupportConfirmation_(data, shifts, supportKey) : 'Hi ' + data.name + ',\n\n'
           + 'Thank you for signing up to volunteer with the Stanford Medicine Outreach Program!\n\n'
           + 'You signed up for:\n' + shifts + '\n\n'
           + 'TWO WAYS YOU CAN HELP:\n\n'
@@ -77,7 +78,7 @@ function doPost(e) {
       Logger.log('Calendar invite FAILED: ' + err.message);
     }
 
-    scheduleReminders_('Clinician Reminders', data.email, data.name, data.shifts);
+    scheduleReminders_('Clinician Reminders', data.email, data.name, data.shifts, supportKey);
 
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -446,6 +447,26 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
+  if (params.type === 'assessments') {
+    var result = { pre: [], post: [] };
+    var preSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Pre Assessments');
+    if (preSheet) {
+      var preData = preSheet.getDataRange().getValues();
+      for (var i = 1; i < preData.length; i++) {
+        result.pre.push({ timestamp: preData[i][0], name: preData[i][1], email: preData[i][2], answers: preData[i][3] });
+      }
+    }
+    var postSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Post Assessments');
+    if (postSheet) {
+      var postData = postSheet.getDataRange().getValues();
+      for (var i = 1; i < postData.length; i++) {
+        result.post.push({ timestamp: postData[i][0], name: postData[i][1], email: postData[i][2], shift: postData[i][3], answers: postData[i][4] });
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
   if (params.type === 'verify-reminders') {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var allMismatches = [];
@@ -578,11 +599,44 @@ function removeReminderRows_(reminderSheetName, targetName, targetDate, targetSi
   }
 }
 
-function scheduleReminders_(sheetName, email, name, shifts) {
+// Case managers / social workers and pharmacists get role-appropriate emails
+// instead of the physician-oriented ones. Returns '' for all other roles.
+function supportRoleKey_(data) {
+  var role = String(data.role || '').toLowerCase();
+  if (data.isCaseMgmt === true || role.indexOf('case manager') > -1 || role.indexOf('social work') > -1) return 'case-mgmt';
+  if (role.indexOf('pharmacist') > -1) return 'pharmacist';
+  return '';
+}
+
+function supportRoleBlurb_(key) {
+  if (key === 'pharmacist') {
+    return 'Students will be doing blood pressure and blood sugar screenings and may come to you with medication questions. '
+      + 'You can support them and our patients by answering medication questions and helping with medication counseling.';
+  }
+  return 'Students will be doing blood pressure and blood sugar screenings and talking with patients about their needs. '
+    + 'You can support them and our patients by connecting people with housing, benefits, and other health-related social needs resources.';
+}
+
+function buildSupportConfirmation_(data, shifts, key) {
+  return 'Hi ' + data.name + ',\n\n'
+    + 'Thank you for signing up to volunteer with the Stanford Medicine Outreach Program!\n\n'
+    + 'You signed up for:\n' + shifts + '\n\n'
+    + 'WHAT TO EXPECT\n'
+    + 'SMOP is a student-run program that provides harm reduction, first aid, hygiene, sexual health, and menstrual health products, '
+    + 'plus basic screenings, to people experiencing homelessness. '
+    + supportRoleBlurb_(key) + '\n\n'
+    + 'A calendar invite has been sent separately and should appear on your calendar automatically.\n'
+    + 'You will receive reminder emails at 1 week, 3 days, and 1 day before each shift.\n\n'
+    + 'Preference: ' + (data.preference || 'on-site') + '\n\n'
+    + 'If you have any questions, reply to this email or contact Saumya at ssao@stanford.edu.\n\n'
+    + 'Thank you!\nSMOP Team';
+}
+
+function scheduleReminders_(sheetName, email, name, shifts, variant) {
   var reminderSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
   if (!reminderSheet) {
     reminderSheet = SpreadsheetApp.getActiveSpreadsheet().insertSheet(sheetName);
-    reminderSheet.appendRow(['Email', 'Name', 'ShiftText', 'ShiftDate', '7daySent', '3daySent', '1daySent']);
+    reminderSheet.appendRow(['Email', 'Name', 'ShiftText', 'ShiftDate', '7daySent', '3daySent', '1daySent', 'Variant']);
   }
 
   var shiftLines = Array.isArray(shifts) ? shifts : [String(shifts)];
@@ -597,7 +651,8 @@ function scheduleReminders_(sheetName, email, name, shifts) {
         shiftDate,
         false,
         false,
-        false
+        false,
+        variant || ''
       ]);
     }
   });
@@ -787,6 +842,7 @@ function sendReminders_(sheetName, type) {
     var sent7 = data[i][4];
     var sent3 = data[i][5];
     var sent1 = data[i][6];
+    var supportKey = isClinician ? String(data[i][7] || '') : '';
 
     var daysUntil = Math.round((shiftDay.getTime() - today.getTime()) / oneDay);
 
@@ -804,7 +860,14 @@ function sendReminders_(sheetName, type) {
       colToMark = 5;
     } else if (daysUntil <= 3 && daysUntil > 1 && !sent3) {
       reminderSubject = 'SMOP Shift Reminder — 3 Days Away';
-      if (isClinician) {
+      if (supportKey) {
+        reminderBody = 'Hi ' + name + ',\n\n'
+          + 'Reminder: your SMOP volunteer shift is in 3 days!\n\n'
+          + shiftText + '\n\n'
+          + supportRoleBlurb_(supportKey) + '\n\n'
+          + 'Please let us know if you can no longer make it by replying to this email.\n\n'
+          + 'Thank you!\nSMOP Team';
+      } else if (isClinician) {
         reminderBody = 'Hi ' + name + ',\n\n'
           + 'Reminder: your SMOP volunteer shift is in 3 days!\n\n'
           + shiftText + '\n\n'
@@ -824,7 +887,13 @@ function sendReminders_(sheetName, type) {
       colToMark = 6;
     } else if (daysUntil <= 1 && daysUntil >= 0 && !sent1) {
       reminderSubject = 'SMOP Shift Reminder — TOMORROW';
-      if (isClinician) {
+      if (supportKey) {
+        reminderBody = 'Hi ' + name + ',\n\n'
+          + 'Your SMOP volunteer shift is TOMORROW!\n\n'
+          + shiftText + '\n\n'
+          + 'We look forward to seeing you. If you have any last-minute questions, reply here or text Saumya at 407-590-7065.\n\n'
+          + 'Thank you!\nSMOP Team';
+      } else if (isClinician) {
         reminderBody = 'Hi ' + name + ',\n\n'
           + 'Your SMOP volunteer shift is TOMORROW!\n\n'
           + shiftText + '\n\n'
@@ -1042,6 +1111,22 @@ function sendPostShiftEmails() {
     postSentCol = headers.length;
     sheet.getRange(1, postSentCol + 1).setValue('PostSent');
   }
+  var postReminderCol = headers.indexOf('PostReminderSent');
+  if (postReminderCol === -1) {
+    postReminderCol = postSentCol + 1;
+    sheet.getRange(1, postReminderCol + 1).setValue('PostReminderSent');
+  }
+
+  var completedAssessments = {};
+  var postSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Post Assessments');
+  if (postSheet) {
+    var postData = postSheet.getDataRange().getValues();
+    for (var p = 1; p < postData.length; p++) {
+      var pEmail = String(postData[p][2] || '').toLowerCase().trim();
+      var pShift = String(postData[p][3] || '');
+      completedAssessments[pEmail + '|' + pShift] = true;
+    }
+  }
 
   var now = new Date();
   var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1055,15 +1140,16 @@ function sendPostShiftEmails() {
     var shiftDate = new Date(data[i][3]);
     var shiftDay = new Date(shiftDate.getFullYear(), shiftDate.getMonth(), shiftDate.getDate());
     var postSent = data[i][postSentCol];
+    var postReminderSent = data[i][postReminderCol];
 
     var daysSince = Math.round((today.getTime() - shiftDay.getTime()) / oneDay);
 
-    if (daysSince >= 1 && daysSince <= 3 && !postSent) {
-      var assessmentUrl = siteUrl + '?view=post-assessment'
-        + '&email=' + encodeURIComponent(email)
-        + '&name=' + encodeURIComponent(name)
-        + '&shift=' + encodeURIComponent(shiftText);
+    var assessmentUrl = siteUrl + '?view=post-assessment'
+      + '&email=' + encodeURIComponent(email)
+      + '&name=' + encodeURIComponent(name)
+      + '&shift=' + encodeURIComponent(shiftText);
 
+    if (daysSince >= 1 && daysSince <= 3 && !postSent) {
       try {
         MailApp.sendEmail({
           to: email,
@@ -1080,6 +1166,31 @@ function sendPostShiftEmails() {
         sheet.getRange(i + 1, postSentCol + 1).setValue(true);
       } catch (err) {
         Logger.log('Post-shift email error for ' + email + ': ' + err.message);
+      }
+    }
+
+    if (daysSince >= 5 && daysSince <= 7 && postSent && !postReminderSent) {
+      var alreadyCompleted = completedAssessments[email.toLowerCase().trim() + '|' + shiftText];
+      if (!alreadyCompleted) {
+        try {
+          MailApp.sendEmail({
+            to: email,
+            subject: 'Reminder: Please Complete Your SMOP Post-Shift Assessment',
+            body: 'Hi ' + name + ',\n\n'
+              + 'We noticed you haven\'t yet completed your post-shift assessment for your recent SMOP volunteer shift. '
+              + 'Your response is really important — it helps us demonstrate SMOP\'s impact on future clinicians and secure continued funding for our program.\n\n'
+              + 'It only takes 2 minutes:\n\n'
+              + assessmentUrl + '\n\n'
+              + 'Your feedback directly supports SMOP\'s mission and helps us improve the experience for all volunteers. '
+              + 'We truly appreciate your time.\n\n'
+              + 'Thank you!\nSMOP Team',
+            name: 'SMOP Volunteer Coordination',
+            replyTo: 'yanethp@stanford.edu'
+          });
+          sheet.getRange(i + 1, postReminderCol + 1).setValue(true);
+        } catch (err) {
+          Logger.log('Post-reminder email error for ' + email + ': ' + err.message);
+        }
       }
     }
   }
