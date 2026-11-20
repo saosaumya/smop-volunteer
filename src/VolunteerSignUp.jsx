@@ -156,6 +156,7 @@ const allShifts = [
   { date: 'Saturday, November 28', startDateTime: '2026-11-28T10:45:00', time: '10:45 am – 1:30 pm', site: 'Helping Hands at Sunnyvale Public Library', address: '665 W Olive Ave, Sunnyvale, CA 94086' },
   { date: 'Sunday, November 29', startDateTime: '2026-11-29T09:40:00', time: '9:40 am – 1:15 pm', site: 'Hope for the Unhoused', address: '1432 S Main St, Milpitas, CA 95035' },
   { date: 'Wednesday, December 2', startDateTime: '2026-12-02T12:30:00', time: '12:30 – 2:00 pm', site: 'Encina Food Pantry', address: 'The Opportunity Center, 33 Encina Ave, Palo Alto, CA 94301' },
+  { date: 'Wednesday, December 2', startDateTime: '2026-12-02T17:15:00', time: '5:15 – 7:45 pm', site: 'LifeMoves Navigation Center', address: '275 Blomquist St, Redwood City, CA 94063' },
   { date: 'Sunday, December 6', startDateTime: '2026-12-06T09:40:00', time: '9:40 am – 1:15 pm', site: 'WeHOPE Berryessa Safe RV Parking', address: '1300 Berryessa Rd, San Jose, CA 95133' },
   { date: 'Tuesday, December 8', startDateTime: '2026-12-08T17:15:00', time: '5:15 – 7:45 pm', site: 'WeHOPE', address: '1854 Bay Road, East Palo Alto, CA 94303' },
   { date: 'Saturday, December 12', startDateTime: '2026-12-12T07:00:00', time: '7:00 – 10:30 am', site: "Hope's Corner", address: '748 Mercy St, Mountain View, CA 94041' },
@@ -173,6 +174,7 @@ const SITE_CAPACITY = {
   "WeHOPE": { drivers: 2, nonDrivers: 4 },
   "Peninsula Healthcare Connections": { drivers: 0, nonDrivers: 4 },
   "Encina Food Pantry": { drivers: 1, nonDrivers: 3 },
+  "LifeMoves Navigation Center": { drivers: 2, nonDrivers: 4 },
   "Family Community Church Fall Fest": { drivers: 2, nonDrivers: 4, driverRatio: 2 },
   "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 4 },
 };
