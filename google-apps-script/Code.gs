@@ -954,7 +954,7 @@ function validateVolunteerCapacity_(sheet, data) {
     "Family Community Church Fall Fest": { drivers: 2, nonDrivers: 4, driverRatio: 2 },
     "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 4 },
     "Encina Food Pantry": { drivers: 1, nonDrivers: 3 },
-    "LifeMoves Navigation Center": { drivers: 2, nonDrivers: 4 }
+    "LifeMoves Navigation Center": { drivers: 1, nonDrivers: 3 }
   };
   var MANDARIN_ONLY_SITE = "Hope's Corner";
 
