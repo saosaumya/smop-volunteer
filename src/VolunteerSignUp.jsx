@@ -167,16 +167,16 @@ const allShifts = [
 ];
 
 const SITE_CAPACITY = {
-  "Hope's Corner": { drivers: 2, nonDrivers: 4 },
-  "Neighborhood Hands": { drivers: 3, nonDrivers: 4 },
-  "Helping Hands at Sunnyvale Public Library": { drivers: 3, nonDrivers: 4 },
-  "Hope for the Unhoused": { drivers: 3, nonDrivers: 4 },
-  "WeHOPE": { drivers: 2, nonDrivers: 4 },
-  "Peninsula Healthcare Connections": { drivers: 0, nonDrivers: 4 },
-  "Encina Food Pantry": { drivers: 1, nonDrivers: 3 },
-  "LifeMoves Navigation Center": { drivers: 1, nonDrivers: 3 },
-  "Family Community Church Fall Fest": { drivers: 2, nonDrivers: 4, driverRatio: 2 },
-  "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 4 },
+  "Hope's Corner": { drivers: 2, nonDrivers: 5 },
+  "Neighborhood Hands": { drivers: 3, nonDrivers: 5 },
+  "Helping Hands at Sunnyvale Public Library": { drivers: 3, nonDrivers: 5 },
+  "Hope for the Unhoused": { drivers: 3, nonDrivers: 5 },
+  "WeHOPE": { drivers: 2, nonDrivers: 5 },
+  "Peninsula Healthcare Connections": { drivers: 0, nonDrivers: 5 },
+  "Encina Food Pantry": { drivers: 1, nonDrivers: 4 },
+  "LifeMoves Navigation Center": { drivers: 1, nonDrivers: 4 },
+  "Family Community Church Fall Fest": { drivers: 2, nonDrivers: 5, driverRatio: 2 },
+  "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 5 },
 };
 
 const MANDARIN_ONLY_SITE = "Hope's Corner";
@@ -230,7 +230,15 @@ function formatShiftDetails(shift) {
   return `Meet at LKSC at ${meetTime}. Return to LKSC at ${returnTime}. We depart and return as a team to and from LKSC. The event is located at ${shift.address}.`;
 }
 
-const SAVED_FIELDS = ['name', 'email', 'phone', 'studentType', 'smopFellow', 'languages', 'canDrive', 'hasBadgeAccess', 'isEventLead'];
+const CLINIC_MANAGER_ELIGIBLE = [
+  { name: 'Jean Chun', email: 'jeanchun@stanford.edu' },
+  { name: 'Maggie Zhang', email: 'mzhang08@stanford.edu' },
+  { name: 'London San Luis', email: 'londonsl@stanford.edu' },
+  { name: 'Ashley Tamdjo', email: 'ashleyt7@stanford.edu' },
+  { name: 'Ayu Kira', email: 'ayukira@stanford.edu' },
+];
+
+const SAVED_FIELDS = ['name', 'email', 'phone', 'studentType', 'smopFellow', 'languages', 'canDrive', 'hasBadgeAccess', 'isEventLead', 'isClinicManager'];
 const STORAGE_KEY = 'smop-volunteer-info';
 
 function loadSavedInfo() {
@@ -263,6 +271,7 @@ export default function VolunteerSignUp() {
       canDrive: false,
       hasBadgeAccess: false,
       isEventLead: false,
+      isClinicManager: false,
       shifts: [],
       notes: '',
       preAssessment: {},
@@ -345,7 +354,7 @@ export default function VolunteerSignUp() {
 
   function getShiftStatus(shift) {
     const key = shiftKey(shift);
-    const data = shiftData[key] || { drivers: 0, nonDrivers: 0, eventLead: '' };
+    const data = shiftData[key] || { drivers: 0, nonDrivers: 0, eventLead: '', clinicManager: '' };
     const merged = { ...data, driverList: [...(data.driverList || [])], nonDriverList: [...(data.nonDriverList || [])], badgeHolders: [...(data.badgeHolders || [])] };
     MANUAL_ADDITIONS.forEach(ma => {
       if (ma.date === shift.date && ma.site === shift.site) {
@@ -375,14 +384,18 @@ export default function VolunteerSignUp() {
 
   function getUserNonDriverCap(shift) {
     const s = getShiftStatus(shift);
+    let cap = s.effectiveNonDriverCap;
     const isMdPa = form.studentType === 'md' || form.studentType === 'pa';
     const daysUntil = (new Date(shift.startDateTime).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
     if (!isMdPa && daysUntil > 3) {
       const mdPaCount = s.mdPaCount || 0;
       const reserved = Math.max(0, 2 - mdPaCount);
-      return Math.max(0, s.effectiveNonDriverCap - reserved);
+      cap = Math.max(0, cap - reserved);
     }
-    return s.effectiveNonDriverCap;
+    if (!form.isClinicManager && !s.clinicManager) {
+      cap = Math.max(0, cap - 1);
+    }
+    return cap;
   }
 
   function isShiftFull(shift) {
@@ -435,6 +448,7 @@ export default function VolunteerSignUp() {
           canDrive: form.canDrive,
           hasBadgeAccess: form.hasBadgeAccess,
           isEventLead: form.isEventLead,
+          isClinicManager: form.isClinicManager,
           shifts: shiftsFormatted,
           shiftsStructured: shiftsStructured,
           notes: form.notes,
@@ -490,7 +504,7 @@ export default function VolunteerSignUp() {
               Need to cancel a shift? Email SMOP Clinical Outreach Committee Chair <a href="mailto:yanethp@stanford.edu" className="text-cardinal hover:underline">yanethp@stanford.edu</a>.
             </p>
             <button
-              onClick={() => { setStatus('idle'); setForm({ name: '', email: '', phone: '', studentType: '', affiliation: '', smopFellow: false, languages: [], canDrive: false, hasBadgeAccess: false, isEventLead: false, shifts: [], notes: '' }); }}
+              onClick={() => { setStatus('idle'); setForm({ name: '', email: '', phone: '', studentType: '', affiliation: '', smopFellow: false, languages: [], canDrive: false, hasBadgeAccess: false, isEventLead: false, isClinicManager: false, shifts: [], notes: '' }); }}
               className="mt-6 text-sm text-cardinal font-semibold hover:underline"
             >
               Sign up for more shifts
@@ -633,6 +647,22 @@ export default function VolunteerSignUp() {
                     </div>
                   </label>
                 </div>
+
+                {CLINIC_MANAGER_ELIGIBLE.some(cm => cm.email.toLowerCase() === form.email.toLowerCase().trim()) && (
+                  <div>
+                    <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
+                      <input
+                        type="checkbox" checked={form.isClinicManager}
+                        onChange={e => setForm(f => ({ ...f, isClinicManager: e.target.checked }))}
+                        className="accent-cardinal mt-0.5"
+                      />
+                      <div>
+                        <span className="font-medium">I am signing up as the Clinic Manager</span>
+                        <p className="text-xs text-blue-600 mt-0.5">One Clinic Manager per shift.</p>
+                      </div>
+                    </label>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -796,6 +826,11 @@ export default function VolunteerSignUp() {
                           ) : (
                             <span className="text-xs text-gray-400">Event lead: open</span>
                           )}
+                          {s.clinicManager ? (
+                            <span className="text-xs text-blue-700">{s.clinicManager} is the clinic manager</span>
+                          ) : (
+                            <span className="text-xs text-gray-400">Clinic manager: open</span>
+                          )}
                           {s.badgeHolders && s.badgeHolders.length > 0 ? (
                             <span className="text-xs text-indigo-600">Badge: {s.badgeHolders.join(', ')}</span>
                           ) : (s.drivers + s.nonDrivers) > 0 ? (
@@ -871,9 +906,12 @@ export default function VolunteerSignUp() {
                         })()}
                         {(s.driverList?.length > 0 || s.nonDriverList?.length > 0) && (() => {
                           const eventLeadName = s.eventLead || '[EVENT LEAD NAME]';
+                          const clinicManagerName = s.clinicManager || '';
                           const allPeople = [...(s.driverList || []), ...(s.nonDriverList || [])];
                           const eventLeadPerson = allPeople.find(p => p.name === s.eventLead);
                           const eventLeadPhone = eventLeadPerson?.phone || '[PHONE]';
+                          const clinicManagerPerson = clinicManagerName ? allPeople.find(p => p.name === clinicManagerName) : null;
+                          const clinicManagerPhone = clinicManagerPerson?.phone || '[PHONE]';
                           const driverNames = (s.driverList || []).map(p => p.name).join(', ') || '[NO DRIVERS]';
                           const badgeNames = (s.badgeHolders || []).join(', ') || '[NO BADGE HOLDERS]';
                           const meetMatch = shift.time.split(/\s*[–\-]+\s*/);
@@ -893,7 +931,8 @@ export default function VolunteerSignUp() {
                             "WeHOPE Berryessa Safe RV Parking": `Drivers, the location to drive to is WeHOPE Berryessa Safe RV Parking: 1300 Berryessa Rd, San Jose, CA 95133`,
                           };
                           const driverInfo = driverInstructions[shift.site] || `Drivers, the location to drive to is ${shift.address}.`;
-                          const script = `Hey everyone! I'm Yaneth, Clinical Outreach Committee Chair of SMOP. I won't be at the volunteer outreach event this ${eventDay}, but the event lead is ${eventLeadName} (${eventLeadPhone}) in this group chat. Thanks so much for volunteering with us!\n\n${driverNames} please park in the handicap spots closest to LK so we can load the cars with supplies - put your hazards on to prevent getting a ticket. Once we load up the cars and volunteers:\n\n${driverInfo}\n\n${badgeNames} - you have signed up for badge access to LKSC. Please make sure you bring your badge so that we have access to our supplies. If you cancel your shift, please make sure the Clinical Outreach Committee Chair is aware because we cannot access supplies without a badge.\n\nAll, please arrive at LK by ${meetTime}. We will load up cars from LK.\n\nDress code: Stanford Med or Stanford shirt (SMOP Shirt if you have one); casual but appropriate pants; closed-toed shoes.\n\nTo do on the car-ride there:\n\n1. Please review this Google Form that must be filled out for EVERY client we serve– this information must be reported to the Santa Clara Health Department and other funders to continue receiving donations. Not filling out this form for all clients really hurts our program.\nhttps://docs.google.com/forms/d/e/1FAIpQLSdYhnQ-mjQflrueQGOLF82aiJUQ6H8Gz3Mxuv0zZD4c-dI71w/viewform?usp=dialog\n\n2. Watch the below trainings (on x2 speed)\nHarm Reduction: https://drive.google.com/file/d/1SnJvIsUJ4phhDf90licbZtnNiSWswGbl/view?usp=sharing\nWorking with People Experiencing Homelessness / What You Might See at SMOP: https://drive.google.com/file/d/1AspbfAdSJXtCtYqUaYFkx9msArSrqM2I/view?usp=sharing\n\nWhen you arrive: Text when you arrive! If you have badge access, head up to 4th floor and retrieve supplies for respective location. If you don't, go to LK outside stairs until someone lets you in.\n\nFailure to alert us of cancellations by the end of today will result in being unable to volunteer for the remainder of the quarter.\n\nAny special notes for today: \n\nPlease be sure to take the laminated "Where to get help" sheets that are hanging by our supplies on the fourth floor.`;
+                          const clinicMgrLine = clinicManagerName ? ` The clinic manager is ${clinicManagerName} (${clinicManagerPhone}).` : '';
+                          const script = `Hey everyone! I'm Yaneth, Clinical Outreach Committee Chair of SMOP. I won't be at the volunteer outreach event this ${eventDay}, but the event lead is ${eventLeadName} (${eventLeadPhone}) in this group chat.${clinicMgrLine} Thanks so much for volunteering with us!\n\n${driverNames} please park in the handicap spots closest to LK so we can load the cars with supplies - put your hazards on to prevent getting a ticket. Once we load up the cars and volunteers:\n\n${driverInfo}\n\n${badgeNames} - you have signed up for badge access to LKSC. Please make sure you bring your badge so that we have access to our supplies. If you cancel your shift, please make sure the Clinical Outreach Committee Chair is aware because we cannot access supplies without a badge.\n\nAll, please arrive at LK by ${meetTime}. We will load up cars from LK.\n\nDress code: Stanford Med or Stanford shirt (SMOP Shirt if you have one); casual but appropriate pants; closed-toed shoes.\n\nTo do on the car-ride there:\n\n1. Please review this Google Form that must be filled out for EVERY client we serve– this information must be reported to the Santa Clara Health Department and other funders to continue receiving donations. Not filling out this form for all clients really hurts our program.\nhttps://docs.google.com/forms/d/e/1FAIpQLSdYhnQ-mjQflrueQGOLF82aiJUQ6H8Gz3Mxuv0zZD4c-dI71w/viewform?usp=dialog\n\n2. Watch the below trainings (on x2 speed)\nHarm Reduction: https://drive.google.com/file/d/1SnJvIsUJ4phhDf90licbZtnNiSWswGbl/view?usp=sharing\nWorking with People Experiencing Homelessness / What You Might See at SMOP: https://drive.google.com/file/d/1AspbfAdSJXtCtYqUaYFkx9msArSrqM2I/view?usp=sharing\n\nWhen you arrive: Text when you arrive! If you have badge access, head up to 4th floor and retrieve supplies for respective location. If you don't, go to LK outside stairs until someone lets you in.\n\nFailure to alert us of cancellations by the end of today will result in being unable to volunteer for the remainder of the quarter.\n\nAny special notes for today: \n\nPlease be sure to take the laminated "Where to get help" sheets that are hanging by our supplies on the fourth floor.`;
                           return (
                             <div className="mt-2 border-t border-gray-100 pt-2">
                               <div className="flex items-center justify-between mb-1">
@@ -1055,6 +1094,11 @@ export default function VolunteerSignUp() {
                           <span className="text-xs text-green-700">{s.eventLead} is the event lead</span>
                         ) : (
                           <span className="text-xs text-gray-400">Event lead: none</span>
+                        )}
+                        {s.clinicManager ? (
+                          <span className="text-xs text-blue-700">{s.clinicManager} is the clinic manager</span>
+                        ) : (
+                          <span className="text-xs text-gray-400">Clinic manager: none</span>
                         )}
                         {s.badgeHolders && s.badgeHolders.length > 0 && (
                           <span className="text-xs text-indigo-600">Badge: {s.badgeHolders.join(', ')}</span>

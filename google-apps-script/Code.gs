@@ -116,7 +116,7 @@ function doPost(e) {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Student Volunteers');
     if (!sheet) {
       sheet = SpreadsheetApp.getActiveSpreadsheet().insertSheet('Student Volunteers');
-      sheet.appendRow(['Timestamp', 'Name', 'Email', 'Phone', 'StudentType', 'Affiliation', 'SmopFellow', 'Languages', 'Shifts', 'Notes', 'CanDrive', 'HasBadgeAccess', 'IsEventLead']);
+      sheet.appendRow(['Timestamp', 'Name', 'Email', 'Phone', 'StudentType', 'Affiliation', 'SmopFellow', 'Languages', 'Shifts', 'Notes', 'CanDrive', 'HasBadgeAccess', 'IsEventLead', 'IsClinicManager']);
     }
 
     var shifts = Array.isArray(data.shifts) ? data.shifts.join('\n') : String(data.shifts);
@@ -142,7 +142,8 @@ function doPost(e) {
       data.notes || '',
       data.canDrive || false,
       data.hasBadgeAccess || false,
-      data.isEventLead || false
+      data.isEventLead || false,
+      data.isClinicManager || false
     ]);
     SpreadsheetApp.flush();
 
@@ -165,7 +166,8 @@ function doPost(e) {
         data.notes || '',
         data.canDrive || false,
         data.hasBadgeAccess || false,
-        data.isEventLead || false
+        data.isEventLead || false,
+        data.isClinicManager || false
       ]);
       SpreadsheetApp.flush();
       auditLog_('RETRY_SIGNUP', data.email, data.name, shifts);
@@ -316,6 +318,7 @@ function doGet(e) {
         var canDrive = data[i][10];
         var hasBadge = data[i][11];
         var isLead = data[i][12];
+        var isClinicMgr = data[i][13];
         var name = data[i][1];
         var email = data[i][2] || '';
         var phone = data[i][3] || '';
@@ -329,7 +332,7 @@ function doGet(e) {
           var siteMatch = line.match(/—\s+(.+?)\s+\(/);
           if (dateMatch && siteMatch) {
             var key = dateMatch[1] + '|' + siteMatch[1];
-            if (!result[key]) result[key] = { drivers: 0, nonDrivers: 0, eventLead: '', driverList: [], nonDriverList: [], badgeHolders: [], clinicians: [], mandarinCount: 0, mdPaCount: 0 };
+            if (!result[key]) result[key] = { drivers: 0, nonDrivers: 0, eventLead: '', clinicManager: '', driverList: [], nonDriverList: [], badgeHolders: [], clinicians: [], mandarinCount: 0, mdPaCount: 0 };
             var studentType = String(data[i][4] || '').toLowerCase();
             var person = { name: name, email: String(email), phone: String(phone), studentType: studentType, languages: String(data[i][7] || '') };
             if (studentType === 'md' || studentType === 'pa') {
@@ -350,6 +353,9 @@ function doGet(e) {
             }
             if ((isLead === true || isLead === 'true' || isLead === 'TRUE') && !result[key].eventLead) {
               result[key].eventLead = name;
+            }
+            if ((isClinicMgr === true || isClinicMgr === 'true' || isClinicMgr === 'TRUE') && !result[key].clinicManager) {
+              result[key].clinicManager = name;
             }
           }
         });
@@ -376,7 +382,7 @@ function doGet(e) {
             var dateKey = dateMatch[1];
             // Match clinicians to any volunteer shift on the same date+site
             var key = dateKey + '|' + siteMatch[1];
-            if (!result[key]) result[key] = { drivers: 0, nonDrivers: 0, eventLead: '', driverList: [], nonDriverList: [], badgeHolders: [], clinicians: [] };
+            if (!result[key]) result[key] = { drivers: 0, nonDrivers: 0, eventLead: '', clinicManager: '', driverList: [], nonDriverList: [], badgeHolders: [], clinicians: [] };
             result[key].clinicians.push({ name: clinName, phone: String(clinPhone), role: clinRole });
           }
         });
@@ -945,16 +951,16 @@ function sendReminders_(sheetName, type) {
 
 function validateVolunteerCapacity_(sheet, data) {
   var SITE_CAPACITY = {
-    "Hope's Corner": { drivers: 2, nonDrivers: 4 },
-    "Neighborhood Hands": { drivers: 3, nonDrivers: 4 },
-    "Helping Hands at Sunnyvale Public Library": { drivers: 3, nonDrivers: 4 },
-    "Hope for the Unhoused": { drivers: 3, nonDrivers: 4 },
-    "WeHOPE": { drivers: 2, nonDrivers: 4 },
-    "Peninsula Healthcare Connections": { drivers: 0, nonDrivers: 4 },
-    "Family Community Church Fall Fest": { drivers: 2, nonDrivers: 4, driverRatio: 2 },
-    "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 4 },
-    "Encina Food Pantry": { drivers: 1, nonDrivers: 3 },
-    "LifeMoves Navigation Center": { drivers: 1, nonDrivers: 3 }
+    "Hope's Corner": { drivers: 2, nonDrivers: 5 },
+    "Neighborhood Hands": { drivers: 3, nonDrivers: 5 },
+    "Helping Hands at Sunnyvale Public Library": { drivers: 3, nonDrivers: 5 },
+    "Hope for the Unhoused": { drivers: 3, nonDrivers: 5 },
+    "WeHOPE": { drivers: 2, nonDrivers: 5 },
+    "Peninsula Healthcare Connections": { drivers: 0, nonDrivers: 5 },
+    "Family Community Church Fall Fest": { drivers: 2, nonDrivers: 5, driverRatio: 2 },
+    "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 5 },
+    "Encina Food Pantry": { drivers: 1, nonDrivers: 4 },
+    "LifeMoves Navigation Center": { drivers: 1, nonDrivers: 4 }
   };
   var MANDARIN_ONLY_SITE = "Hope's Corner";
 
@@ -975,7 +981,7 @@ function validateVolunteerCapacity_(sheet, data) {
       var siteMatch = line.match(/—\s+(.+?)\s+\(/);
       if (dateMatch && siteMatch) {
         var key = dateMatch[1] + '|' + siteMatch[1];
-        if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0 };
+        if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false };
         if (rowCanDrive === true || rowCanDrive === 'true' || rowCanDrive === 'TRUE') {
           counts[key].drivers++;
         } else {
@@ -983,6 +989,8 @@ function validateVolunteerCapacity_(sheet, data) {
         }
         if (rowStudentType === 'md' || rowStudentType === 'pa') counts[key].mdPaCount++;
         if (rowLanguages.indexOf('mandarin') !== -1) counts[key].mandarinCount++;
+        var rowIsClinicMgr = rows[i][13];
+        if (rowIsClinicMgr === true || rowIsClinicMgr === 'true' || rowIsClinicMgr === 'TRUE') counts[key].hasClinicManager = true;
       }
     });
   }
@@ -1012,6 +1020,42 @@ function validateVolunteerCapacity_(sheet, data) {
   var canDrive = data.canDrive === true || data.canDrive === 'true';
   var isEventLead = data.isEventLead === true || data.isEventLead === 'true';
   if (isEventLead) return null;
+
+  var isClinicManager = data.isClinicManager === true || data.isClinicManager === 'true';
+  if (isClinicManager) {
+    var CLINIC_MANAGER_EMAILS = ['jeanchun@stanford.edu', 'mzhang08@stanford.edu', 'londonsl@stanford.edu', 'ashleyt7@stanford.edu', 'ayukira@stanford.edu'];
+    var submitterEmail = String(data.email || '').toLowerCase().trim();
+    if (CLINIC_MANAGER_EMAILS.indexOf(submitterEmail) === -1) {
+      return 'You are not eligible to sign up as a Clinic Manager.';
+    }
+    for (var ci = 1; ci < rows.length; ci++) {
+      var rowClinicMgr = rows[ci][13];
+      if (rowClinicMgr !== true && rowClinicMgr !== 'true' && rowClinicMgr !== 'TRUE') continue;
+      var rowShiftsCell = rows[ci][8];
+      if (!rowShiftsCell) continue;
+      var rowShiftLines = String(rowShiftsCell).split('\n');
+      for (var csi = 0; csi < rowShiftLines.length; csi++) {
+        var csLine = rowShiftLines[csi].trim();
+        if (!csLine) continue;
+        var csDateMatch = csLine.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+)/);
+        var csSiteMatch = csLine.match(/—\s+(.+?)\s+\(/);
+        if (!csDateMatch || !csSiteMatch) continue;
+        var csKey = csDateMatch[1] + '|' + csSiteMatch[1];
+        for (var newSi = 0; newSi < shiftLines.length; newSi++) {
+          var newLine = shiftLines[newSi].trim();
+          if (!newLine) continue;
+          var newDateMatch = newLine.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+)/);
+          var newSiteMatch = newLine.match(/—\s+(.+?)\s+\(/);
+          if (newDateMatch && newSiteMatch) {
+            var newKey = newDateMatch[1] + '|' + newSiteMatch[1];
+            if (csKey === newKey) {
+              return 'A Clinic Manager (' + rows[ci][1] + ') has already signed up for ' + csDateMatch[1] + ' at ' + csSiteMatch[1] + '.';
+            }
+          }
+        }
+      }
+    }
+  }
   var studentType = String(data.studentType || '').toLowerCase();
   var isMdPa = studentType === 'md' || studentType === 'pa';
 
@@ -1060,8 +1104,8 @@ function validateVolunteerCapacity_(sheet, data) {
 
     var key = dateMatch[1] + '|' + siteMatch[1];
     var site = siteMatch[1];
-    var cap = SITE_CAPACITY[site] || { drivers: 3, nonDrivers: 4 };
-    var c = counts[key] || { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0 };
+    var cap = SITE_CAPACITY[site] || { drivers: 3, nonDrivers: 5 };
+    var c = counts[key] || { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false };
 
     var effectiveNonDriverCap = cap.driverRatio ? Math.min(cap.nonDrivers, c.drivers * cap.driverRatio) : cap.nonDrivers;
 
@@ -1072,7 +1116,12 @@ function validateVolunteerCapacity_(sheet, data) {
     var daysUntil = (shiftDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24);
     if (!isMdPa && daysUntil > 3) {
       var reserved = Math.max(0, 2 - (c.mdPaCount || 0));
-      userNonDriverCap = Math.max(0, effectiveNonDriverCap - reserved);
+      userNonDriverCap = Math.max(0, userNonDriverCap - reserved);
+    }
+
+    // Reserve 1 spot for Clinic Manager
+    if (!isClinicManager && !c.hasClinicManager) {
+      userNonDriverCap = Math.max(0, userNonDriverCap - 1);
     }
 
     var assignedAsDriver = false;
