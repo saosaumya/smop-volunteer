@@ -332,7 +332,7 @@ function doGet(e) {
           var siteMatch = line.match(/—\s+(.+?)\s+\(/);
           if (dateMatch && siteMatch) {
             var key = dateMatch[1] + '|' + siteMatch[1];
-            if (!result[key]) result[key] = { drivers: 0, nonDrivers: 0, eventLead: '', clinicManager: '', driverList: [], nonDriverList: [], badgeHolders: [], clinicians: [], mandarinCount: 0, mdPaCount: 0 };
+            if (!result[key]) result[key] = { drivers: 0, nonDrivers: 0, eventLead: '', backupEventLeads: [], clinicManager: '', driverList: [], nonDriverList: [], badgeHolders: [], clinicians: [], mandarinCount: 0, mdPaCount: 0 };
             var studentType = String(data[i][4] || '').toLowerCase();
             var person = { name: name, email: String(email), phone: String(phone), studentType: studentType, languages: String(data[i][7] || '') };
             if (studentType === 'md' || studentType === 'pa') {
@@ -351,8 +351,12 @@ function doGet(e) {
             if (hasBadge === true || hasBadge === 'true' || hasBadge === 'TRUE') {
               result[key].badgeHolders.push(name);
             }
-            if ((isLead === true || isLead === 'true' || isLead === 'TRUE') && !result[key].eventLead) {
-              result[key].eventLead = name;
+            if (isLead === true || isLead === 'true' || isLead === 'TRUE') {
+              if (!result[key].eventLead) {
+                result[key].eventLead = name;
+              } else {
+                result[key].backupEventLeads.push(name);
+              }
             }
             if ((isClinicMgr === true || isClinicMgr === 'true' || isClinicMgr === 'TRUE') && !result[key].clinicManager) {
               result[key].clinicManager = name;
