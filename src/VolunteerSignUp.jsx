@@ -138,24 +138,24 @@ const allShifts = [
   { date: 'Sunday, October 4', startDateTime: '2026-10-04T09:40:00', time: '9:40 am – 1:15 pm', site: 'Hope for the Unhoused', address: '1432 S Main St, Milpitas, CA 95035' },
   { date: 'Saturday, October 10', startDateTime: '2026-10-10T07:00:00', time: '7:00 – 10:30 am', site: "Hope's Corner", address: '748 Mercy St, Mountain View, CA 94041' },
   { date: 'Tuesday, October 13', startDateTime: '2026-10-13T16:45:00', time: '4:45 – 7:15 pm', site: 'WeHOPE', address: '1854 Bay Road, East Palo Alto, CA 94303' },
-  { date: 'Wednesday, October 14', startDateTime: '2026-10-14T09:30:00', time: '9:30 am – 12:30 pm', site: 'Peninsula Healthcare Connections', address: 'The Opportunity Center, 33 Encina Ave, Palo Alto, CA 94301' },
+  { date: 'Wednesday, October 14', startDateTime: '2026-10-14T09:30:00', time: '9:30 am – 12:30 pm', site: 'Peninsula Healthcare Connections', address: '425 Hamilton Ave, Palo Alto, CA 94301' },
   { date: 'Saturday, October 17', startDateTime: '2026-10-17T07:30:00', time: '7:30 – 10:45 am', site: 'Neighborhood Hands', address: '500 Coleman Ave, San Jose, CA 95110' },
   { date: 'Sunday, October 18', startDateTime: '2026-10-18T09:40:00', time: '9:40 am – 1:15 pm', site: 'Hope for the Unhoused', address: '1432 S Main St, Milpitas, CA 95035' },
-  { date: 'Wednesday, October 28', startDateTime: '2026-10-28T09:30:00', time: '9:30 am – 12:30 pm', site: 'Peninsula Healthcare Connections', address: 'The Opportunity Center, 33 Encina Ave, Palo Alto, CA 94301' },
+  { date: 'Wednesday, October 28', startDateTime: '2026-10-28T09:30:00', time: '9:30 am – 12:30 pm', site: 'Peninsula Healthcare Connections', address: '425 Hamilton Ave, Palo Alto, CA 94301' },
   { date: 'Sunday, October 25', startDateTime: '2026-10-25T11:30:00', time: '11:30 am – 2:00 pm', site: 'Family Community Church Fall Fest', address: '478 Piercy Road, San Jose, CA 95138' },
   { date: 'Saturday, October 31', startDateTime: '2026-10-31T07:30:00', time: '7:30 – 10:45 am', site: 'Neighborhood Hands', address: '500 Coleman Ave, San Jose, CA 95110' },
   { date: 'Saturday, October 31', startDateTime: '2026-10-31T10:45:00', time: '10:45 am – 1:30 pm', site: 'Helping Hands at Sunnyvale Public Library', address: '665 W Olive Ave, Sunnyvale, CA 94086' },
   { date: 'Sunday, November 1', startDateTime: '2026-11-01T09:40:00', time: '9:40 am – 1:15 pm', site: 'Hope for the Unhoused', address: '1432 S Main St, Milpitas, CA 95035' },
   { date: 'Sunday, November 8', startDateTime: '2026-11-08T09:40:00', time: '9:40 am – 1:15 pm', site: 'WeHOPE Berryessa Safe RV Parking', address: '1300 Berryessa Rd, San Jose, CA 95133' },
   { date: 'Tuesday, November 10', startDateTime: '2026-11-10T16:45:00', time: '4:45 – 7:15 pm', site: 'WeHOPE', address: '1854 Bay Road, East Palo Alto, CA 94303' },
-  { date: 'Wednesday, November 11', startDateTime: '2026-11-11T11:00:00', time: '11:00 am – 2:00 pm', site: 'Encina Food Pantry', address: 'The Opportunity Center, 33 Encina Ave, Palo Alto, CA 94301' },
+  { date: 'Wednesday, November 11', startDateTime: '2026-11-11T11:00:00', time: '11:00 am – 2:00 pm', site: 'Encina Food Pantry', address: '425 Hamilton Ave, Palo Alto, CA 94301' },
   { date: 'Saturday, November 14', startDateTime: '2026-11-14T07:00:00', time: '7:00 – 10:30 am', site: "Hope's Corner", address: '748 Mercy St, Mountain View, CA 94041' },
   { date: 'Saturday, November 14', startDateTime: '2026-11-14T07:30:00', time: '7:30 – 10:45 am', site: 'Neighborhood Hands', address: '500 Coleman Ave, San Jose, CA 95110' },
   { date: 'Sunday, November 15', startDateTime: '2026-11-15T09:40:00', time: '9:40 am – 1:15 pm', site: 'Hope for the Unhoused', address: '1432 S Main St, Milpitas, CA 95035' },
   { date: 'Saturday, November 28', startDateTime: '2026-11-28T07:30:00', time: '7:30 – 10:45 am', site: 'Neighborhood Hands', address: '500 Coleman Ave, San Jose, CA 95110' },
   { date: 'Saturday, November 28', startDateTime: '2026-11-28T10:45:00', time: '10:45 am – 1:30 pm', site: 'Helping Hands at Sunnyvale Public Library', address: '665 W Olive Ave, Sunnyvale, CA 94086' },
   { date: 'Sunday, November 29', startDateTime: '2026-11-29T09:40:00', time: '9:40 am – 1:15 pm', site: 'Hope for the Unhoused', address: '1432 S Main St, Milpitas, CA 95035' },
-  { date: 'Wednesday, December 2', startDateTime: '2026-12-02T12:30:00', time: '12:30 – 2:00 pm', site: 'Encina Food Pantry', address: 'The Opportunity Center, 33 Encina Ave, Palo Alto, CA 94301' },
+  { date: 'Wednesday, December 2', startDateTime: '2026-12-02T12:30:00', time: '12:30 – 2:00 pm', site: 'Encina Food Pantry', address: '425 Hamilton Ave, Palo Alto, CA 94301' },
   { date: 'Wednesday, December 2', startDateTime: '2026-12-02T17:15:00', time: '5:15 – 7:45 pm', site: 'LifeMoves Navigation Center', address: '275 Blomquist St, Redwood City, CA 94063' },
   { date: 'Sunday, December 6', startDateTime: '2026-12-06T09:40:00', time: '9:40 am – 1:15 pm', site: 'WeHOPE Berryessa Safe RV Parking', address: '1300 Berryessa Rd, San Jose, CA 95133' },
   { date: 'Tuesday, December 8', startDateTime: '2026-12-08T16:45:00', time: '4:45 – 7:15 pm', site: 'WeHOPE', address: '1854 Bay Road, East Palo Alto, CA 94303' },
@@ -401,6 +401,9 @@ export default function VolunteerSignUp() {
   function isShiftFull(shift) {
     if (form.isEventLead) return false;
     const s = getShiftStatus(shift);
+    const totalPeople = s.drivers + s.nonDrivers;
+    const totalCap = s.capDrivers + s.capNonDrivers;
+    if (totalPeople >= totalCap) return true;
     const cap = getUserNonDriverCap(shift);
     const normallyFull = form.canDrive
       ? s.drivers >= s.capDrivers && s.nonDrivers >= cap

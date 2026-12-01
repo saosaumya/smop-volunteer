@@ -1128,6 +1128,12 @@ function validateVolunteerCapacity_(sheet, data) {
       userNonDriverCap = Math.max(0, userNonDriverCap - 1);
     }
 
+    var totalPeople = c.drivers + c.nonDrivers;
+    var totalCap = cap.drivers + cap.nonDrivers;
+    if (totalPeople >= totalCap) {
+      return 'All spots are full for ' + line;
+    }
+
     var assignedAsDriver = false;
     if (canDrive && c.drivers < cap.drivers) {
       assignedAsDriver = true;
