@@ -963,7 +963,7 @@ function validateVolunteerCapacity_(sheet, data) {
     "Peninsula Healthcare Connections": { drivers: 0, nonDrivers: 5 },
     "Family Community Church Fall Fest": { drivers: 2, nonDrivers: 5, driverRatio: 2 },
     "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 5 },
-    "Encina Food Pantry": { drivers: 1, nonDrivers: 4 },
+    "Downtown Food Closet": { drivers: 1, nonDrivers: 4 },
     "LifeMoves Navigation Center": { drivers: 1, nonDrivers: 4 }
   };
   var MANDARIN_ONLY_SITE = "Hope's Corner";
