@@ -825,17 +825,17 @@ export default function VolunteerSignUp() {
                             Non-drivers: {s.nonDrivers}/{s.effectiveNonDriverCap}
                           </span>
                           {s.eventLead ? (
-                            <span className="text-xs text-green-700">{s.eventLead} is the event lead</span>
+                            <span className="text-xs text-green-600">{s.eventLead} is the event lead</span>
                           ) : (
-                            <span className="text-xs text-gray-400">Event lead: open</span>
+                            <span className="text-xs text-orange-600">Event lead: open</span>
                           )}
                           {s.backupEventLeads && s.backupEventLeads.length > 0 && (
                             <span className="text-xs text-green-600">Backup leads: {s.backupEventLeads.join(', ')}</span>
                           )}
                           {s.clinicManager ? (
-                            <span className="text-xs text-blue-700">{s.clinicManager} is the clinic manager</span>
+                            <span className="text-xs text-green-600">{s.clinicManager} is the clinic manager</span>
                           ) : (
-                            <span className="text-xs text-gray-400">Clinic manager: open</span>
+                            <span className="text-xs text-orange-600">Clinic manager: open</span>
                           )}
                           {s.badgeHolders && s.badgeHolders.length > 0 ? (
                             <span className="text-xs text-indigo-600">Badge: {s.badgeHolders.join(', ')}</span>
