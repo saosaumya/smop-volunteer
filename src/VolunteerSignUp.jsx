@@ -838,7 +838,7 @@ export default function VolunteerSignUp() {
                             <span className="text-xs text-orange-600">Clinic manager: open</span>
                           )}
                           {s.badgeHolders && s.badgeHolders.length > 0 ? (
-                            <span className="text-xs text-indigo-600">Badge: {s.badgeHolders.join(', ')}</span>
+                            <span className="text-xs text-green-600">Badge: {s.badgeHolders.join(', ')}</span>
                           ) : (s.drivers + s.nonDrivers) > 0 ? (
                             <span className="text-xs font-bold text-red-600">⚠ NO BADGE ACCESS — must be resolved before event day</span>
                           ) : null}
