@@ -818,7 +818,7 @@ export default function VolunteerSignUp() {
                         <div className="text-sm font-medium text-gray-800">{shift.date} — {shift.site}</div>
                         <div className="text-xs text-gray-500">{formatShiftDetails(shift)}</div>
                         <div className="flex flex-wrap gap-3 mt-1">
-                          <span className={`text-xs ${s.drivers >= s.capDrivers ? 'text-orange-600' : 'text-gray-400'}`}>
+                          <span className={`text-xs ${s.drivers < s.capDrivers ? 'text-orange-600' : 'text-gray-400'}`}>
                             Drivers: {s.drivers}/{s.capDrivers}
                           </span>
                           <span className={`text-xs ${s.nonDrivers >= s.effectiveNonDriverCap ? 'text-orange-600' : 'text-gray-400'}`}>
