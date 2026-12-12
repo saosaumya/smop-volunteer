@@ -301,6 +301,10 @@ export default function VolunteerSignUp() {
     try { return sessionStorage.getItem('smop_coord') === '1'; } catch { return false; }
   });
   const [removing, setRemoving] = useState(null);
+  const [showFinancial, setShowFinancial] = useState(false);
+  const [financialUnlocked, setFinancialUnlocked] = useState(() => {
+    try { return sessionStorage.getItem('smop_financial') === '1'; } catch { return false; }
+  });
 
   const handleRemoveVolunteer = async (name, shiftDate, shiftSite, type = 'remove-volunteer') => {
     if (!confirm(`Remove ${name} from ${shiftDate} — ${shiftSite}?`)) return;
@@ -1150,6 +1154,45 @@ export default function VolunteerSignUp() {
             )}
           </div>
         )}
+
+        <div className="mt-8">
+          <button
+            onClick={() => {
+              if (!financialUnlocked) {
+                const pw = prompt('Enter financial officer password:');
+                if (pw === 'smopfinance') {
+                  setFinancialUnlocked(true);
+                  try { sessionStorage.setItem('smop_financial', '1'); } catch {}
+                  setShowFinancial(true);
+                }
+              } else {
+                setShowFinancial(!showFinancial);
+              }
+            }}
+            className="text-sm text-gray-500 hover:text-gray-700 font-medium flex items-center gap-1"
+          >
+            {showFinancial ? '▾' : '▸'} For SMOP Financial Officer
+          </button>
+          {showFinancial && financialUnlocked && (() => {
+            const driverEmails = new Set();
+            allShifts.forEach(shift => {
+              const s = getShiftStatus(shift);
+              (s.driverList || []).forEach(p => {
+                if (p.email) driverEmails.add(p.email.toLowerCase().trim());
+              });
+            });
+            const sorted = [...driverEmails].sort();
+            return (
+              <div className="mt-3 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                <h3 className="text-sm font-semibold text-gray-800 mb-2">Volunteer Drivers — Email List</h3>
+                <p className="text-xs text-gray-500 mb-3">{sorted.length} driver{sorted.length !== 1 ? 's' : ''} across all shifts</p>
+                <div className="bg-gray-50 rounded-lg p-3 text-xs text-gray-700 font-mono whitespace-pre-wrap break-all select-all">
+                  {sorted.join('\n')}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
       </div>
     </div>
   );
