@@ -162,25 +162,23 @@ const allShifts = [
   { date: 'Saturday, December 12', startDateTime: '2026-12-12T07:00:00', time: '7:00 – 10:30 am', site: "Hope's Corner", address: '748 Mercy St, Mountain View, CA 94041' },
   { date: 'Saturday, December 12', startDateTime: '2026-12-12T07:45:00', time: '7:45 – 10:45 am', site: 'Neighborhood Hands', address: '500 Coleman Ave, San Jose, CA 95110' },
   { date: 'Sunday, December 13', startDateTime: '2026-12-13T09:40:00', time: '9:40 am – 1:15 pm', site: 'Hope for the Unhoused', address: '1432 S Main St, Milpitas, CA 95035' },
-  { date: 'Saturday, December 26', startDateTime: '2026-12-26T07:45:00', time: '7:45 – 10:45 am', site: 'Neighborhood Hands', address: '500 Coleman Ave, San Jose, CA 95110' },
+  { date: 'Saturday, December 26', startDateTime: '2026-12-26T07:00:00', time: '7:00 – 9:30 am', site: 'Neighborhood Hands', address: '500 Coleman Ave, San Jose, CA 95110' },
   { date: 'Saturday, December 26', startDateTime: '2026-12-26T10:45:00', time: '10:45 am – 1:30 pm', site: 'Helping Hands at Sunnyvale Public Library', address: '665 W Olive Ave, Sunnyvale, CA 94086' },
+  { date: 'Sunday, December 27', startDateTime: '2026-12-27T09:40:00', time: '9:40 am – 1:15 pm', site: 'Hope for the Unhoused', address: '1432 S Main St, Milpitas, CA 95035' },
 ];
 
 const SITE_CAPACITY = {
-  "Hope's Corner": { drivers: 2, nonDrivers: 5 },
-  "Neighborhood Hands": { drivers: 3, nonDrivers: 5 },
-  "Helping Hands at Sunnyvale Public Library": { drivers: 3, nonDrivers: 5 },
-  "Hope for the Unhoused": { drivers: 3, nonDrivers: 5 },
-  "WeHOPE": { drivers: 2, nonDrivers: 5 },
-  "Peninsula Healthcare Connections": { drivers: 0, nonDrivers: 5 },
-  "Downtown Food Closet": { drivers: 1, nonDrivers: 4 },
-  "LifeMoves Navigation Center": { drivers: 1, nonDrivers: 4 },
-  "Family Community Church Fall Fest": { drivers: 2, nonDrivers: 5, driverRatio: 2 },
-  "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 5 },
+  "Hope's Corner": { drivers: 2, nonDrivers: 6 },
+  "Neighborhood Hands": { drivers: 3, nonDrivers: 6 },
+  "Helping Hands at Sunnyvale Public Library": { drivers: 3, nonDrivers: 6 },
+  "Hope for the Unhoused": { drivers: 3, nonDrivers: 6 },
+  "WeHOPE": { drivers: 2, nonDrivers: 6 },
+  "Downtown Food Closet": { drivers: 2, nonDrivers: 5 },
+  "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 6 },
 };
 
 const MANDARIN_ONLY_SITE = "Hope's Corner";
-const SPANISH_PRIORITY_SITES = ['Neighborhood Hands', 'Hope for the Unhoused'];
+const SPANISH_PRIORITY_SITES = ['Neighborhood Hands', 'Hope for the Unhoused', 'WeHOPE Berryessa Safe RV Parking'];
 
 function shiftKey(shift) {
   return `${shift.date}|${shift.site}`;
@@ -201,7 +199,20 @@ function getSiteTag(shift, form) {
   return null;
 }
 
+function isShiftLocked(shift, form) {
+  const d = new Date(shift.startDateTime);
+  if (d.getFullYear() < 2027) return false;
+  const q1End = new Date('2027-03-31T23:59:59');
+  if (d > q1End) return true;
+  const now = new Date();
+  if (now >= new Date('2027-01-06T00:00:00')) return false;
+  const isMdPa = form.studentType === 'md' || form.studentType === 'pa';
+  if (form.smopFellow || form.isClinicManager || form.isEventLead || isMdPa) return false;
+  return true;
+}
+
 function isShiftAllowed(shift, form) {
+  if (isShiftLocked(shift, form)) return false;
   const speaksMandarin = form.languages.includes('mandarin');
   const isFellow = form.smopFellow;
   if (speaksMandarin && !isFellow) {
@@ -218,14 +229,8 @@ function formatShiftDetails(shift) {
     const suffix = returnTime.match(/(am|pm)/i);
     if (suffix) meetTime += ' ' + suffix[1];
   }
-  if (shift.site === 'Peninsula Healthcare Connections') {
-    return `Meet at The Opportunity Center (33 Encina Ave, Palo Alto — next to Trader Joe's near campus) at ${meetTime}. We are joining Peninsula Healthcare Connections to walk around Palo Alto and speak to community members about mobile healthcare needs. Event ends at ${returnTime}.`;
-  }
   if (shift.site === 'Downtown Food Closet') {
-    return `Drivers: Meet at LKSC at ${meetTime} to load supplies, then drive to ${shift.address}. Non-drivers: Meet on-site at ${shift.address} — easily accessible via the Stanford free shuttle or walking. Event ends at ${returnTime}.`;
-  }
-  if (shift.site === 'Family Community Church Fall Fest') {
-    return `Meet at LKSC at ${meetTime}. We will drive to Family Community Church at ${shift.address} to share health and wellness information at their Family Fall Fest. Event ends at ${returnTime}.`;
+    return `Meet at LKSC at ${meetTime}. Return to LKSC at ${returnTime}. We depart and return as a team to and from LKSC. The event is located at ${shift.address}.`;
   }
   return `Meet at LKSC at ${meetTime}. Return to LKSC at ${returnTime}. We depart and return as a team to and from LKSC. The event is located at ${shift.address}.`;
 }
@@ -333,7 +338,7 @@ export default function VolunteerSignUp() {
   const availableShifts = useMemo(() => {
     return futureShifts
       .filter(shift => isShiftAllowed(shift, form));
-  }, [futureShifts, form.languages, form.smopFellow]);
+  }, [futureShifts, form.languages, form.smopFellow, form.studentType, form.isClinicManager, form.isEventLead]);
 
   const handleLanguageToggle = (lang) => {
     setForm(prev => ({
@@ -372,8 +377,7 @@ export default function VolunteerSignUp() {
       }
     });
     const cap = SITE_CAPACITY[shift.site] || { drivers: 3, nonDrivers: 4 };
-    const effectiveNonDriverCap = cap.driverRatio ? Math.min(cap.nonDrivers, merged.drivers * cap.driverRatio) : cap.nonDrivers;
-    return { ...merged, capDrivers: cap.drivers, capNonDrivers: cap.nonDrivers, effectiveNonDriverCap };
+    return { ...merged, capDrivers: cap.drivers, capNonDrivers: cap.nonDrivers };
   }
 
   function isSignupClosed(shift) {
@@ -386,44 +390,44 @@ export default function VolunteerSignUp() {
     return Date.now() > thursBefore.getTime();
   }
 
-  function getUserNonDriverCap(shift) {
+  function getUserEffectiveCap(shift) {
     const s = getShiftStatus(shift);
-    let cap = s.effectiveNonDriverCap;
+    const totalCap = s.capDrivers + s.capNonDrivers;
+    let reserved = 0;
     const isMdPa = form.studentType === 'md' || form.studentType === 'pa';
     const daysUntil = (new Date(shift.startDateTime).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-    if (!isMdPa && daysUntil > 3) {
-      const mdPaCount = s.mdPaCount || 0;
-      const reserved = Math.max(0, 2 - mdPaCount);
-      cap = Math.max(0, cap - reserved);
+    if (!isMdPa && daysUntil > 7) {
+      reserved += Math.max(0, 2 - (s.mdPaCount || 0));
     }
     if (!form.isClinicManager && !s.clinicManager) {
-      cap = Math.max(0, cap - 1);
+      reserved += 1;
     }
-    return cap;
+    if (!form.isEventLead && !s.eventLead) {
+      reserved += 1;
+    }
+    return Math.max(0, totalCap - reserved);
   }
 
   function isShiftFull(shift) {
-    if (form.isEventLead) return false;
     const s = getShiftStatus(shift);
     const totalPeople = s.drivers + s.nonDrivers;
-    const totalCap = s.capDrivers + s.capNonDrivers;
-    if (totalPeople >= totalCap) return true;
-    const cap = getUserNonDriverCap(shift);
-    const normallyFull = form.canDrive
-      ? s.drivers >= s.capDrivers && s.nonDrivers >= cap
-      : s.nonDrivers >= cap;
-    if (normallyFull && form.languages.includes('mandarin') && shift.site === MANDARIN_ONLY_SITE && !(s.mandarinCount > 0)) {
-      return false;
+    const effectiveCap = getUserEffectiveCap(shift);
+    if (totalPeople >= effectiveCap) {
+      if (form.languages.includes('mandarin') && shift.site === MANDARIN_ONLY_SITE && !(s.mandarinCount > 0)) {
+        return false;
+      }
+      return true;
     }
-    return normallyFull;
+    return false;
   }
 
   function getSlotForUser(shift) {
     const s = getShiftStatus(shift);
-    const cap = getUserNonDriverCap(shift);
+    const totalPeople = s.drivers + s.nonDrivers;
+    const effectiveCap = getUserEffectiveCap(shift);
+    if (totalPeople >= effectiveCap) return null;
     if (form.canDrive && s.drivers < s.capDrivers) return 'driver';
-    if (s.nonDrivers < cap) return 'non-driver';
-    return null;
+    return 'non-driver';
   }
 
   const handleSubmit = async (e) => {
@@ -738,8 +742,8 @@ export default function VolunteerSignUp() {
 
                   const hasPeople = (s.driverList && s.driverList.length > 0) || (s.nonDriverList && s.nonDriverList.length > 0);
 
-                  const userNonDriverCap = getUserNonDriverCap(shift);
-                  const effectiveTotal = s.capDrivers + userNonDriverCap;
+                  const effectiveCap = getUserEffectiveCap(shift);
+                  const totalCap = s.capDrivers + s.capNonDrivers;
                   const filled = s.drivers + s.nonDrivers;
 
                   return (
@@ -759,9 +763,9 @@ export default function VolunteerSignUp() {
                           </div>
                           <div className="text-xs text-gray-500">{formatShiftDetails(shift)}</div>
                           <div className="text-xs text-gray-400 mt-1">
-                            Spots: {filled}/{effectiveTotal} filled
-                            {userNonDriverCap < s.effectiveNonDriverCap && (
-                              <span className="text-purple-600 font-semibold"> ({s.effectiveNonDriverCap - userNonDriverCap} spot{s.effectiveNonDriverCap - userNonDriverCap !== 1 ? 's' : ''} reserved for MD/PA)</span>
+                            Spots: {filled}/{effectiveCap} filled
+                            {effectiveCap < totalCap && (
+                              <span className="text-purple-600 font-semibold"> ({totalCap - effectiveCap} spot{totalCap - effectiveCap !== 1 ? 's' : ''} reserved)</span>
                             )}
                           </div>
                           {(hasPeople || (s.clinicians && s.clinicians.length > 0)) && (
@@ -825,8 +829,8 @@ export default function VolunteerSignUp() {
                           <span className={`text-xs ${s.drivers < s.capDrivers ? 'text-orange-600' : 'text-gray-400'}`}>
                             Drivers: {s.drivers}/{s.capDrivers}
                           </span>
-                          <span className={`text-xs ${s.nonDrivers >= s.effectiveNonDriverCap ? 'text-orange-600' : 'text-gray-400'}`}>
-                            Non-drivers: {s.nonDrivers}/{s.effectiveNonDriverCap}
+                          <span className={`text-xs ${s.nonDrivers >= s.capNonDrivers ? 'text-orange-600' : 'text-gray-400'}`}>
+                            Non-drivers: {s.nonDrivers}/{s.capNonDrivers}
                           </span>
                           {s.eventLead ? (
                             <span className="text-xs text-green-600">{s.eventLead} is the event lead</span>
@@ -934,11 +938,10 @@ export default function VolunteerSignUp() {
                           const driverInstructions = {
                             "Hope's Corner": `Drivers, the location to drive to is Hope's Corner: 748 Mercy St, Mountain View, CA 94041. Park anywhere in the parking lot.`,
                             "Neighborhood Hands": `Drivers: The location is the 500 Coleman Ave, San Jose, CA 95110 United States. Please unload supplies and riders there, and then go park. Free parking is available across the street in the mall plaza at 543 Coleman Ave, San Jose, CA 95110.`,
-                            "Hope for the Unhoused": `Drivers: The location is 1432 S Main St, Milpitas, CA 95035 and parking is in the lot right next to it at 1480 Main St.`,
-                            "WeHOPE": `Drivers, the location to drive to is WeHOPE: 1854 Bay Road, East Palo Alto, CA 94303`,
+                            "Hope for the Unhoused": `Drivers: The location is 1432 S Main St, Milpitas, CA 95035. Parking is in the lot right next to it at 1452 S Main St, Milpitas, CA 95035.`,
+                            "WeHOPE": `Drivers, the location to drive to is WeHOPE: 1854 Bay Road, East Palo Alto, CA 94303. Parking is at the back of the building.`,
                             "Helping Hands at Sunnyvale Public Library": `Drivers, the location to drive to is Sunnyvale Public Library, 665 W Olive Ave`,
-                            "Family Community Church Fall Fest": `Drivers, the location to drive to is Family Community Church: 478 Piercy Road, San Jose, CA 95138`,
-                            "WeHOPE Berryessa Safe RV Parking": `Drivers, the location to drive to is WeHOPE Berryessa Safe RV Parking: 1300 Berryessa Rd, San Jose, CA 95133`,
+                            "WeHOPE Berryessa Safe RV Parking": `Drivers, the location to drive to is WeHOPE Berryessa Safe RV Parking: 1300 Berryessa Rd, San Jose, CA 95133. Parking is inside the gates.`,
                           };
                           const driverInfo = driverInstructions[shift.site] || `Drivers, the location to drive to is ${shift.address}.`;
                           const clinicMgrLine = clinicManagerName ? ` The clinic manager is ${clinicManagerName} (${clinicManagerPhone}).` : '';
@@ -1015,8 +1018,8 @@ export default function VolunteerSignUp() {
           <p className="text-sm text-gray-500 mb-4">Additional volunteer opportunities through organizations we partner with.</p>
 
           <div className="border border-gray-200 rounded-lg p-4">
-            <h3 className="text-md font-semibold text-gray-800">Peninsula Healthcare Connection — Downtown Food Closet</h3>
-            <p className="text-xs text-gray-500 mt-1">Palo Alto · Wednesdays, Thursdays, and Fridays</p>
+            <h3 className="text-md font-semibold text-gray-800">Peninsula Healthcare Connections' Downtown Food Closet</h3>
+            <p className="text-xs text-gray-500 mt-1">425 Hamilton Ave, Palo Alto · Wednesdays, Thursdays, and Fridays</p>
 
             <div className="mt-3 space-y-2">
               <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
@@ -1050,7 +1053,7 @@ export default function VolunteerSignUp() {
               </div>
             </div>
 
-            <p className="text-xs text-gray-400 mt-2 italic">Shift times are flexible by around 15–30 minutes. Sign up directly through Peninsula Healthcare Connection's website.</p>
+            <p className="text-xs text-gray-400 mt-2 italic">Shift times are flexible by around 15–30 minutes. Sign up directly through Peninsula Healthcare Connections' website.</p>
           </div>
 
           <div className="border border-gray-200 rounded-lg p-4 mt-4">
@@ -1174,21 +1177,34 @@ export default function VolunteerSignUp() {
             {showFinancial ? '▾' : '▸'} For SMOP Financial Officer
           </button>
           {showFinancial && financialUnlocked && (() => {
-            const driverEmails = new Set();
+            const monthMap = {};
             allShifts.forEach(shift => {
               const s = getShiftStatus(shift);
+              const dt = new Date(shift.startDateTime);
+              const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+              const label = dt.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+              if (!monthMap[key]) monthMap[key] = { label, emails: new Set() };
               (s.driverList || []).forEach(p => {
-                if (p.email) driverEmails.add(p.email.toLowerCase().trim());
+                if (p.email) monthMap[key].emails.add(p.email.toLowerCase().trim());
               });
             });
-            const sorted = [...driverEmails].sort();
+            const months = Object.keys(monthMap).sort();
             return (
-              <div className="mt-3 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-                <h3 className="text-sm font-semibold text-gray-800 mb-2">Volunteer Drivers — Email List</h3>
-                <p className="text-xs text-gray-500 mb-3">{sorted.length} driver{sorted.length !== 1 ? 's' : ''} across all shifts</p>
-                <div className="bg-gray-50 rounded-lg p-3 text-xs text-gray-700 font-mono whitespace-pre-wrap break-all select-all">
-                  {sorted.join('\n')}
-                </div>
+              <div className="mt-3 bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-4">
+                <h3 className="text-sm font-semibold text-gray-800">Volunteer Drivers — Email List by Month</h3>
+                {months.map(key => {
+                  const { label, emails } = monthMap[key];
+                  const sorted = [...emails].sort();
+                  if (sorted.length === 0) return null;
+                  return (
+                    <div key={key}>
+                      <p className="text-xs font-semibold text-gray-700 mb-1">{label} ({sorted.length} driver{sorted.length !== 1 ? 's' : ''})</p>
+                      <div className="bg-gray-50 rounded-lg p-3 text-xs text-gray-700 font-mono whitespace-pre-wrap break-all select-all">
+                        {sorted.join('\n')}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             );
           })()}

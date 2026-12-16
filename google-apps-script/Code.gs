@@ -955,16 +955,13 @@ function sendReminders_(sheetName, type) {
 
 function validateVolunteerCapacity_(sheet, data) {
   var SITE_CAPACITY = {
-    "Hope's Corner": { drivers: 2, nonDrivers: 5 },
-    "Neighborhood Hands": { drivers: 3, nonDrivers: 5 },
-    "Helping Hands at Sunnyvale Public Library": { drivers: 3, nonDrivers: 5 },
-    "Hope for the Unhoused": { drivers: 3, nonDrivers: 5 },
-    "WeHOPE": { drivers: 2, nonDrivers: 5 },
-    "Peninsula Healthcare Connections": { drivers: 0, nonDrivers: 5 },
-    "Family Community Church Fall Fest": { drivers: 2, nonDrivers: 5, driverRatio: 2 },
-    "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 5 },
-    "Downtown Food Closet": { drivers: 1, nonDrivers: 4 },
-    "LifeMoves Navigation Center": { drivers: 1, nonDrivers: 4 }
+    "Hope's Corner": { drivers: 2, nonDrivers: 6 },
+    "Neighborhood Hands": { drivers: 3, nonDrivers: 6 },
+    "Helping Hands at Sunnyvale Public Library": { drivers: 3, nonDrivers: 6 },
+    "Hope for the Unhoused": { drivers: 3, nonDrivers: 6 },
+    "WeHOPE": { drivers: 2, nonDrivers: 6 },
+    "WeHOPE Berryessa Safe RV Parking": { drivers: 3, nonDrivers: 6 },
+    "Downtown Food Closet": { drivers: 2, nonDrivers: 5 }
   };
   var MANDARIN_ONLY_SITE = "Hope's Corner";
 
@@ -985,7 +982,7 @@ function validateVolunteerCapacity_(sheet, data) {
       var siteMatch = line.match(/—\s+(.+?)\s+\(/);
       if (dateMatch && siteMatch) {
         var key = dateMatch[1] + '|' + siteMatch[1];
-        if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false };
+        if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false };
         if (rowCanDrive === true || rowCanDrive === 'true' || rowCanDrive === 'TRUE') {
           counts[key].drivers++;
         } else {
@@ -995,6 +992,8 @@ function validateVolunteerCapacity_(sheet, data) {
         if (rowLanguages.indexOf('mandarin') !== -1) counts[key].mandarinCount++;
         var rowIsClinicMgr = rows[i][13];
         if (rowIsClinicMgr === true || rowIsClinicMgr === 'true' || rowIsClinicMgr === 'TRUE') counts[key].hasClinicManager = true;
+        var rowIsEventLead = rows[i][12];
+        if (rowIsEventLead === true || rowIsEventLead === 'true' || rowIsEventLead === 'TRUE') counts[key].hasEventLead = true;
       }
     });
   }
@@ -1023,9 +1022,8 @@ function validateVolunteerCapacity_(sheet, data) {
 
   var canDrive = data.canDrive === true || data.canDrive === 'true';
   var isEventLead = data.isEventLead === true || data.isEventLead === 'true';
-  if (isEventLead) return null;
-
   var isClinicManager = data.isClinicManager === true || data.isClinicManager === 'true';
+  var smopFellow = data.smopFellow === true || data.smopFellow === 'true';
   if (isClinicManager) {
     var CLINIC_MANAGER_EMAILS = ['jeanchun@stanford.edu', 'mzhang08@stanford.edu', 'londonsl@stanford.edu', 'ashleyt7@stanford.edu', 'ayukira@stanford.edu'];
     var submitterEmail = String(data.email || '').toLowerCase().trim();
@@ -1099,6 +1097,22 @@ function validateVolunteerCapacity_(sheet, data) {
   var langs = Array.isArray(data.languages) ? data.languages.join(',').toLowerCase() : String(data.languages || '').toLowerCase();
   var speaksMandarin = langs.indexOf('mandarin') !== -1;
 
+  // 2027 shift lock: after Mar 31 locked for all; on/before Mar 31 locked for non-priority until Jan 6
+  var now = new Date();
+  var q1End2027 = new Date('2027-03-31T23:59:59');
+  var q1Unlock = new Date('2027-01-06T00:00:00');
+  var structured = data.shiftsStructured || [];
+  for (var sj = 0; sj < structured.length; sj++) {
+    var sd = new Date(structured[sj].startDateTime);
+    if (sd.getFullYear() < 2027) continue;
+    if (sd > q1End2027) {
+      return 'Sign-ups for this shift are not yet open.';
+    }
+    if (now < q1Unlock && !isMdPa && !isClinicManager && !isEventLead && !smopFellow) {
+      return 'Sign-ups for Q1 2027 shifts are currently open only to SMOP Fellows, clinic managers, event leads, and MD/PA students.';
+    }
+  }
+
   for (var j = 0; j < shiftLines.length; j++) {
     var line = shiftLines[j].trim();
     if (!line) continue;
@@ -1109,52 +1123,46 @@ function validateVolunteerCapacity_(sheet, data) {
     var key = dateMatch[1] + '|' + siteMatch[1];
     var site = siteMatch[1];
     var cap = SITE_CAPACITY[site] || { drivers: 3, nonDrivers: 5 };
-    var c = counts[key] || { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false };
+    var c = counts[key] || { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false };
 
-    var effectiveNonDriverCap = cap.driverRatio ? Math.min(cap.nonDrivers, c.drivers * cap.driverRatio) : cap.nonDrivers;
-
-    // Reserve 2 spots for MD/PA students, released 3 days before the event
-    var userNonDriverCap = effectiveNonDriverCap;
-    var shiftDateStr = dateMatch[1].replace(/^[A-Za-z]+,\s+/, '') + ', 2026';
-    var shiftDate = new Date(shiftDateStr);
-    var daysUntil = (shiftDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24);
-    if (!isMdPa && daysUntil > 3) {
-      var reserved = Math.max(0, 2 - (c.mdPaCount || 0));
-      userNonDriverCap = Math.max(0, userNonDriverCap - reserved);
-    }
-
-    // Reserve 1 spot for Clinic Manager
-    if (!isClinicManager && !c.hasClinicManager) {
-      userNonDriverCap = Math.max(0, userNonDriverCap - 1);
-    }
-
-    var totalPeople = c.drivers + c.nonDrivers;
     var totalCap = cap.drivers + cap.nonDrivers;
-    if (totalPeople >= totalCap) {
-      return 'All spots are full for ' + line;
+    var totalPeople = c.drivers + c.nonDrivers;
+
+    // Reservations reduce effective capacity for users not in the reserved category
+    var reserved = 0;
+    var shiftDate = (structured[j] && structured[j].startDateTime) ? new Date(structured[j].startDateTime) : new Date(dateMatch[1].replace(/^[A-Za-z]+,\s+/, '') + ', 2026');
+    var daysUntil = (shiftDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+    if (!isMdPa && daysUntil > 7) {
+      reserved += Math.max(0, 2 - (c.mdPaCount || 0));
+    }
+    if (!isClinicManager && !c.hasClinicManager) {
+      reserved += 1;
+    }
+    if (!isEventLead && !c.hasEventLead) {
+      reserved += 1;
+    }
+    var effectiveCap = Math.max(0, totalCap - reserved);
+
+    if (totalPeople >= effectiveCap) {
+      if (speaksMandarin && site === MANDARIN_ONLY_SITE && c.mandarinCount === 0) {
+        // Mandarin override — allow sign-up
+      } else {
+        return 'All spots are full for ' + line;
+      }
     }
 
-    var assignedAsDriver = false;
+    // Assign as driver if possible, otherwise non-driver
     if (canDrive && c.drivers < cap.drivers) {
-      assignedAsDriver = true;
-    } else if (c.nonDrivers < userNonDriverCap) {
-      assignedAsDriver = false;
-    } else if (speaksMandarin && site === MANDARIN_ONLY_SITE && c.mandarinCount === 0) {
-      assignedAsDriver = false;
-    } else {
-      return 'All spots are full for ' + line;
-    }
-
-    // Update counts for subsequent shift checks in the same submission
-    if (assignedAsDriver) {
-      if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0 };
+      if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false };
       counts[key].drivers++;
     } else {
-      if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0 };
+      if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false };
       counts[key].nonDrivers++;
     }
-    if (isMdPa) { if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0 }; counts[key].mdPaCount++; }
-    if (speaksMandarin) { if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0 }; counts[key].mandarinCount++; }
+    if (isMdPa) counts[key].mdPaCount++;
+    if (speaksMandarin) counts[key].mandarinCount++;
+    if (isClinicManager) counts[key].hasClinicManager = true;
+    if (isEventLead) counts[key].hasEventLead = true;
   }
 
   return null; // all shifts valid
