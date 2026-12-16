@@ -895,183 +895,6 @@ export default function VolunteerSignUp() {
               </div>
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!coordinatorUnlocked) {
-                    const pw = prompt('Enter coordinator password:');
-                    if (pw === 'saumrocks') {
-                      setCoordinatorUnlocked(true);
-                      try { sessionStorage.setItem('smop_coord', '1'); } catch {}
-                      setShowCoordinator(true);
-                    } else if (pw !== null) {
-                      alert('Incorrect password.');
-                    }
-                  } else {
-                    setShowCoordinator(!showCoordinator);
-                  }
-                }}
-                className="text-sm text-gray-700 hover:text-gray-900 font-semibold flex items-center gap-2 w-full"
-              >
-                {showCoordinator ? '▾' : '▸'} Coordinator / Event Lead View
-              </button>
-              {showCoordinator && coordinatorUnlocked && (
-                <div className="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3 max-h-96 overflow-y-auto">
-                  {futureShifts.map((shift, i) => {
-                    const s = getShiftStatus(shift);
-                    const hasPeople = (s.driverList && s.driverList.length > 0) || (s.nonDriverList && s.nonDriverList.length > 0);
-                    if (!hasPeople && !(s.clinicians && s.clinicians.length > 0)) return null;
-                    return (
-                      <div key={i} className="bg-white rounded-lg border border-gray-100 p-3">
-                        <div className="text-sm font-medium text-gray-800">{shift.date} — {shift.site}</div>
-                        <div className="text-xs text-gray-500">{formatShiftDetails(shift)}</div>
-                        <div className="flex flex-wrap gap-3 mt-1">
-                          <span className={`text-xs ${s.drivers < s.capDrivers ? 'text-orange-600' : 'text-gray-400'}`}>
-                            Drivers: {s.drivers}/{s.capDrivers}
-                          </span>
-                          <span className={`text-xs ${s.nonDrivers >= s.capNonDrivers ? 'text-orange-600' : 'text-gray-400'}`}>
-                            Non-drivers: {s.nonDrivers}/{s.capNonDrivers}
-                          </span>
-                          {s.eventLead ? (
-                            <span className="text-xs text-green-600">{s.eventLead} is the event lead</span>
-                          ) : (
-                            <span className="text-xs text-orange-600">Event lead: open</span>
-                          )}
-                          {s.backupEventLeads && s.backupEventLeads.length > 0 && (
-                            <span className="text-xs text-green-600">Backup leads: {s.backupEventLeads.join(', ')}</span>
-                          )}
-                          {s.clinicManager ? (
-                            <span className="text-xs text-green-600">{s.clinicManager} is the clinic manager</span>
-                          ) : (
-                            <span className="text-xs text-orange-600">Clinic manager: open</span>
-                          )}
-                          {s.badgeHolders && s.badgeHolders.length > 0 ? (
-                            <span className="text-xs text-green-600">Badge: {s.badgeHolders.join(', ')}</span>
-                          ) : (s.drivers + s.nonDrivers) > 0 ? (
-                            <span className="text-xs font-bold text-red-600">⚠ NO BADGE ACCESS — must be resolved before event day</span>
-                          ) : null}
-                        </div>
-                        <div className="mt-1.5 text-xs text-gray-500 border-t border-gray-100 pt-1.5 space-y-0.5">
-                          {s.driverList && s.driverList.length > 0 && (
-                            <div>
-                              <span className="font-medium text-gray-600">Drivers:</span>{' '}
-                              {s.driverList.map((p, j) => {
-                                const rmKey = `${p.name}|${shift.date}|${shift.site}`;
-                                return (
-                                  <span key={j}>
-                                    {p.name}{p.studentType ? ` [${STUDENT_TYPE_LABELS[p.studentType] || p.studentType}]` : ''}{p.languages ? ` {${p.languages}}` : ''}{p.email ? ` ${p.email}` : ''}{p.phone ? ` (${p.phone})` : ''}
-                                    <button type="button" onClick={() => handleRemoveVolunteer(p.name, shift.date, shift.site)} disabled={removing === rmKey} className="ml-1 text-red-400 hover:text-red-600 font-bold" title={`Remove ${p.name}`}>{removing === rmKey ? '...' : '✕'}</button>
-                                    {j < s.driverList.length - 1 ? ', ' : ''}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          )}
-                          {s.nonDriverList && s.nonDriverList.length > 0 && (
-                            <div>
-                              <span className="font-medium text-gray-600">Non-drivers:</span>{' '}
-                              {s.nonDriverList.map((p, j) => {
-                                const rmKey = `${p.name}|${shift.date}|${shift.site}`;
-                                return (
-                                  <span key={j}>
-                                    {p.name}{p.studentType ? ` [${STUDENT_TYPE_LABELS[p.studentType] || p.studentType}]` : ''}{p.languages ? ` {${p.languages}}` : ''}{p.email ? ` ${p.email}` : ''}{p.phone ? ` (${p.phone})` : ''}
-                                    <button type="button" onClick={() => handleRemoveVolunteer(p.name, shift.date, shift.site)} disabled={removing === rmKey} className="ml-1 text-red-400 hover:text-red-600 font-bold" title={`Remove ${p.name}`}>{removing === rmKey ? '...' : '✕'}</button>
-                                    {j < s.nonDriverList.length - 1 ? ', ' : ''}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          )}
-                          {s.clinicians && s.clinicians.length > 0 && (
-                            <div>
-                              <span className="font-medium text-green-700">Clinician:</span>{' '}
-                              {s.clinicians.map((c, j) => {
-                                const rmKey = `${c.name}|${shift.date}|${shift.site}`;
-                                return (
-                                  <span key={j} className="text-green-700">
-                                    {c.name}{c.role ? ` (${c.role})` : ''}{c.phone ? ` — ${c.phone}` : ''}
-                                    <button type="button" onClick={() => handleRemoveVolunteer(c.name, shift.date, shift.site, 'remove-clinician')} disabled={removing === rmKey} className="ml-1 text-red-400 hover:text-red-600 font-bold" title={`Remove ${c.name}`}>{removing === rmKey ? '...' : '✕'}</button>
-                                    {j < s.clinicians.length - 1 ? ', ' : ''}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                        {(s.driverList?.length > 0 || s.nonDriverList?.length > 0) && (() => {
-                          const allPeople = [...(s.driverList || []), ...(s.nonDriverList || [])];
-                          const phoneList = allPeople.filter(p => p.phone).map(p => p.phone).join('\n');
-                          if (!phoneList) return null;
-                          return (
-                            <div className="mt-1.5 border-t border-gray-100 pt-1.5">
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="text-xs font-medium text-gray-600">Phone Numbers (for group chat)</span>
-                                <button
-                                  type="button"
-                                  onClick={() => { navigator.clipboard.writeText(phoneList); }}
-                                  className="text-xs text-cardinal hover:text-cardinal-dark font-medium px-2 py-0.5 rounded border border-cardinal/30 hover:bg-cardinal/5"
-                                >
-                                  Copy Phones
-                                </button>
-                              </div>
-                              <pre className="text-xs text-gray-500 whitespace-pre-wrap bg-gray-50 rounded p-2">{phoneList}</pre>
-                            </div>
-                          );
-                        })()}
-                        {(s.driverList?.length > 0 || s.nonDriverList?.length > 0) && (() => {
-                          const eventLeadName = s.eventLead || '[EVENT LEAD NAME]';
-                          const clinicManagerName = s.clinicManager || '';
-                          const allPeople = [...(s.driverList || []), ...(s.nonDriverList || [])];
-                          const eventLeadPerson = allPeople.find(p => p.name === s.eventLead);
-                          const eventLeadPhone = eventLeadPerson?.phone || '[PHONE]';
-                          const clinicManagerPerson = clinicManagerName ? allPeople.find(p => p.name === clinicManagerName) : null;
-                          const clinicManagerPhone = clinicManagerPerson?.phone || '[PHONE]';
-                          const driverNames = (s.driverList || []).map(p => p.name).join(', ') || '[NO DRIVERS]';
-                          const badgeNames = (s.badgeHolders || []).join(', ') || '[NO BADGE HOLDERS]';
-                          const meetMatch = shift.time.split(/\s*[–\-]+\s*/);
-                          let meetTime = (meetMatch[0] || '').trim();
-                          if (!/am|pm/i.test(meetTime)) {
-                            const suffix = (meetMatch[1] || '').match(/(am|pm)/i);
-                            if (suffix) meetTime += ' ' + suffix[1];
-                          }
-                          const eventDay = shift.date.split(',')[0];
-                          const driverInstructions = {
-                            "Hope's Corner": `Drivers, the location to drive to is Hope's Corner: 748 Mercy St, Mountain View, CA 94041. Park anywhere in the parking lot.`,
-                            "Neighborhood Hands": `Drivers: The location is the 500 Coleman Ave, San Jose, CA 95110 United States. Please unload supplies and riders there, and then go park. Free parking is available across the street in the mall plaza at 543 Coleman Ave, San Jose, CA 95110.`,
-                            "Hope for the Unhoused": `Drivers: The location is 1432 S Main St, Milpitas, CA 95035. Parking is in the lot right next to it at 1452 S Main St, Milpitas, CA 95035.`,
-                            "WeHOPE": `Drivers, the location to drive to is WeHOPE: 1854 Bay Road, East Palo Alto, CA 94303. Parking is at the back of the building.`,
-                            "Helping Hands at Sunnyvale Public Library": `Drivers, the location to drive to is Sunnyvale Public Library, 665 W Olive Ave`,
-                            "WeHOPE Berryessa Safe RV Parking": `Drivers, the location to drive to is WeHOPE Berryessa Safe RV Parking: 1300 Berryessa Rd, San Jose, CA 95133. Parking is inside the gates.`,
-                          };
-                          const driverInfo = driverInstructions[shift.site] || `Drivers, the location to drive to is ${shift.address}.`;
-                          const clinicMgrLine = clinicManagerName ? ` The clinic manager is ${clinicManagerName} (${clinicManagerPhone}).` : '';
-                          const backupLeads = s.backupEventLeads || [];
-                          const backupLine = backupLeads.length > 0 ? ` ${backupLeads.join(', ')} ${backupLeads.length === 1 ? 'is' : 'are'} also trained as event ${backupLeads.length === 1 ? 'lead' : 'leads'} so feel free to lean on them for support!` : '';
-                          const script = `Hey everyone! I'm Yaneth, Clinical Outreach Committee Chair of SMOP. I won't be at the volunteer outreach event this ${eventDay}, but the event lead is ${eventLeadName} (${eventLeadPhone}) in this group chat.${clinicMgrLine}${backupLine} Thanks so much for volunteering with us!\n\n${driverNames} please park in the handicap spots closest to LK so we can load the cars with supplies - put your hazards on to prevent getting a ticket. Once we load up the cars and volunteers:\n\n${driverInfo}\n\n${badgeNames} - you have signed up for badge access to LKSC. Please make sure you bring your badge so that we have access to our supplies. If you cancel your shift, please make sure the Clinical Outreach Committee Chair is aware because we cannot access supplies without a badge.\n\nAll, please arrive at LK by ${meetTime}. We will load up cars from LK.\n\nDress code: Stanford Med or Stanford shirt (SMOP Shirt if you have one); casual but appropriate pants; closed-toed shoes.\n\nTo do on the car-ride there:\n\n1. Please review this Google Form that must be filled out for EVERY client we serve– this information must be reported to the Santa Clara Health Department and other funders to continue receiving donations. Not filling out this form for all clients really hurts our program.\nhttps://docs.google.com/forms/d/e/1FAIpQLSdYhnQ-mjQflrueQGOLF82aiJUQ6H8Gz3Mxuv0zZD4c-dI71w/viewform?usp=dialog\n\n2. Watch the below trainings (on x2 speed)\nHarm Reduction: https://drive.google.com/file/d/1SnJvIsUJ4phhDf90licbZtnNiSWswGbl/view?usp=sharing\nWorking with People Experiencing Homelessness / What You Might See at SMOP: https://drive.google.com/file/d/1AspbfAdSJXtCtYqUaYFkx9msArSrqM2I/view?usp=sharing\n\nWhen you arrive: Text when you arrive! If you have badge access, head up to 4th floor and retrieve supplies for respective location. If you don't, go to LK outside stairs until someone lets you in.\n\nFailure to alert us of cancellations by the end of today will result in being unable to volunteer for the remainder of the quarter.\n\nAny special notes for today: \n\nPlease be sure to take the laminated "Where to get help" sheets that are hanging by our supplies on the fourth floor.`;
-                          return (
-                            <div className="mt-2 border-t border-gray-100 pt-2">
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="text-xs font-medium text-gray-600">Clinical Outreach Committee Chair Script</span>
-                                <button
-                                  type="button"
-                                  onClick={() => { navigator.clipboard.writeText(script); }}
-                                  className="text-xs text-cardinal hover:text-cardinal-dark font-medium px-2 py-0.5 rounded border border-cardinal/30 hover:bg-cardinal/5"
-                                >
-                                  Copy Script
-                                </button>
-                              </div>
-                              <pre className="text-xs text-gray-500 whitespace-pre-wrap bg-gray-50 rounded p-2 max-h-40 overflow-y-auto">{script}</pre>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
               <label className="block text-xs font-medium text-gray-700 mb-1">Notes (optional)</label>
               <textarea
@@ -1108,13 +931,12 @@ export default function VolunteerSignUp() {
               {status === 'submitting' ? 'Submitting...' : `Sign Up for ${form.shifts.length} Shift${form.shifts.length !== 1 ? 's' : ''}`}
             </button>
 
-            <p className="text-center text-xs text-gray-400">
-              Stanford Medicine Outreach Program
-            </p>
           </form>
         )}
 
-        <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <div className="border-t border-gray-200 my-8" />
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
           <h2 className="text-lg font-semibold text-gray-800 mb-1">Non-Medical Volunteering with Our SMOP Community Partners</h2>
           <p className="text-sm text-gray-500 mb-4">Additional volunteer opportunities through organizations we partner with.</p>
 
@@ -1183,132 +1005,314 @@ export default function VolunteerSignUp() {
           </div>
         </div>
 
-        {pastShifts.length > 0 && (
-          <div className="mt-8">
+        <div className="border-t border-gray-200 my-8" />
+
+        <div className="space-y-3">
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
             <button
-              onClick={() => setShowPast(!showPast)}
-              className="text-sm text-gray-500 hover:text-gray-700 font-medium flex items-center gap-1"
+              type="button"
+              onClick={() => {
+                if (!coordinatorUnlocked) {
+                  const pw = prompt('Enter coordinator password:');
+                  if (pw === 'saumrocks') {
+                    setCoordinatorUnlocked(true);
+                    try { sessionStorage.setItem('smop_coord', '1'); } catch {}
+                    setShowCoordinator(true);
+                  } else if (pw !== null) {
+                    alert('Incorrect password.');
+                  }
+                } else {
+                  setShowCoordinator(!showCoordinator);
+                }
+              }}
+              className="text-sm text-gray-700 hover:text-gray-900 font-semibold flex items-center gap-2 w-full"
             >
-              <span className={`transition-transform ${showPast ? 'rotate-90' : ''}`}>▶</span>
-              Past Shifts ({pastShifts.length})
+              {showCoordinator ? '▾' : '▸'} Coordinator / Event Lead View
             </button>
-            {showPast && (
-              <div className="mt-3 bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-3">
-                {pastShifts.map((shift, i) => {
+            {showCoordinator && coordinatorUnlocked && (
+              <div className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3 max-h-96 overflow-y-auto">
+                {futureShifts.map((shift, i) => {
                   const s = getShiftStatus(shift);
                   const hasPeople = (s.driverList && s.driverList.length > 0) || (s.nonDriverList && s.nonDriverList.length > 0);
+                  if (!hasPeople && !(s.clinicians && s.clinicians.length > 0)) return null;
                   return (
-                    <div key={i} className="rounded px-2 py-2 border-b border-gray-50 last:border-0">
-                      <div className="text-sm text-gray-700">
-                        <span className="font-medium">{shift.date}</span> — {shift.site}
-                      </div>
+                    <div key={i} className="bg-white rounded-lg border border-gray-100 p-3">
+                      <div className="text-sm font-medium text-gray-800">{shift.date} — {shift.site}</div>
                       <div className="text-xs text-gray-500">{formatShiftDetails(shift)}</div>
                       <div className="flex flex-wrap gap-3 mt-1">
-                        <span className="text-xs text-gray-400">Drivers: {s.drivers}/{(SITE_CAPACITY[shift.site] || {}).drivers || 3}</span>
-                        <span className="text-xs text-gray-400">Non-drivers: {s.nonDrivers}/{(SITE_CAPACITY[shift.site] || {}).nonDrivers || 3}</span>
+                        <span className={`text-xs ${s.drivers < s.capDrivers ? 'text-orange-600' : 'text-gray-400'}`}>
+                          Drivers: {s.drivers}/{s.capDrivers}
+                        </span>
+                        <span className={`text-xs ${s.nonDrivers >= s.capNonDrivers ? 'text-orange-600' : 'text-gray-400'}`}>
+                          Non-drivers: {s.nonDrivers}/{s.capNonDrivers}
+                        </span>
                         {s.eventLead ? (
-                          <span className="text-xs text-green-700">{s.eventLead} is the event lead</span>
+                          <span className="text-xs text-green-600">{s.eventLead} is the event lead</span>
                         ) : (
-                          <span className="text-xs text-gray-400">Event lead: none</span>
+                          <span className="text-xs text-orange-600">Event lead: open</span>
                         )}
                         {s.backupEventLeads && s.backupEventLeads.length > 0 && (
                           <span className="text-xs text-green-600">Backup leads: {s.backupEventLeads.join(', ')}</span>
                         )}
                         {s.clinicManager ? (
-                          <span className="text-xs text-blue-700">{s.clinicManager} is the clinic manager</span>
+                          <span className="text-xs text-green-600">{s.clinicManager} is the clinic manager</span>
                         ) : (
-                          <span className="text-xs text-gray-400">Clinic manager: none</span>
+                          <span className="text-xs text-orange-600">Clinic manager: open</span>
                         )}
-                        {s.badgeHolders && s.badgeHolders.length > 0 && (
-                          <span className="text-xs text-indigo-600">Badge: {s.badgeHolders.join(', ')}</span>
+                        {s.badgeHolders && s.badgeHolders.length > 0 ? (
+                          <span className="text-xs text-green-600">Badge: {s.badgeHolders.join(', ')}</span>
+                        ) : (s.drivers + s.nonDrivers) > 0 ? (
+                          <span className="text-xs font-bold text-red-600">⚠ NO BADGE ACCESS — must be resolved before event day</span>
+                        ) : null}
+                      </div>
+                      <div className="mt-1.5 text-xs text-gray-500 border-t border-gray-100 pt-1.5 space-y-0.5">
+                        {s.driverList && s.driverList.length > 0 && (
+                          <div>
+                            <span className="font-medium text-gray-600">Drivers:</span>{' '}
+                            {s.driverList.map((p, j) => {
+                              const rmKey = `${p.name}|${shift.date}|${shift.site}`;
+                              return (
+                                <span key={j}>
+                                  {p.name}{p.studentType ? ` [${STUDENT_TYPE_LABELS[p.studentType] || p.studentType}]` : ''}{p.languages ? ` {${p.languages}}` : ''}{p.email ? ` ${p.email}` : ''}{p.phone ? ` (${p.phone})` : ''}
+                                  <button type="button" onClick={() => handleRemoveVolunteer(p.name, shift.date, shift.site)} disabled={removing === rmKey} className="ml-1 text-red-400 hover:text-red-600 font-bold" title={`Remove ${p.name}`}>{removing === rmKey ? '...' : '✕'}</button>
+                                  {j < s.driverList.length - 1 ? ', ' : ''}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {s.nonDriverList && s.nonDriverList.length > 0 && (
+                          <div>
+                            <span className="font-medium text-gray-600">Non-drivers:</span>{' '}
+                            {s.nonDriverList.map((p, j) => {
+                              const rmKey = `${p.name}|${shift.date}|${shift.site}`;
+                              return (
+                                <span key={j}>
+                                  {p.name}{p.studentType ? ` [${STUDENT_TYPE_LABELS[p.studentType] || p.studentType}]` : ''}{p.languages ? ` {${p.languages}}` : ''}{p.email ? ` ${p.email}` : ''}{p.phone ? ` (${p.phone})` : ''}
+                                  <button type="button" onClick={() => handleRemoveVolunteer(p.name, shift.date, shift.site)} disabled={removing === rmKey} className="ml-1 text-red-400 hover:text-red-600 font-bold" title={`Remove ${p.name}`}>{removing === rmKey ? '...' : '✕'}</button>
+                                  {j < s.nonDriverList.length - 1 ? ', ' : ''}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {s.clinicians && s.clinicians.length > 0 && (
+                          <div>
+                            <span className="font-medium text-green-700">Clinician:</span>{' '}
+                            {s.clinicians.map((c, j) => {
+                              const rmKey = `${c.name}|${shift.date}|${shift.site}`;
+                              return (
+                                <span key={j} className="text-green-700">
+                                  {c.name}{c.role ? ` (${c.role})` : ''}{c.phone ? ` — ${c.phone}` : ''}
+                                  <button type="button" onClick={() => handleRemoveVolunteer(c.name, shift.date, shift.site, 'remove-clinician')} disabled={removing === rmKey} className="ml-1 text-red-400 hover:text-red-600 font-bold" title={`Remove ${c.name}`}>{removing === rmKey ? '...' : '✕'}</button>
+                                  {j < s.clinicians.length - 1 ? ', ' : ''}
+                                </span>
+                              );
+                            })}
+                          </div>
                         )}
                       </div>
-                      {(hasPeople || (s.clinicians && s.clinicians.length > 0)) && (
-                        <div className="mt-1.5 text-xs text-gray-500 border-t border-gray-100 pt-1.5 space-y-0.5">
-                          {s.driverList && s.driverList.length > 0 && (
-                            <div>
-                              <span className="font-medium text-gray-600">Drivers:</span>{' '}
-                              {s.driverList.map((p, j) => (
-                                <span key={j}>{p.name}{p.studentType ? ` [${STUDENT_TYPE_LABELS[p.studentType] || p.studentType}]` : ''}{p.email ? ` ${p.email}` : ''}{p.phone ? ` (${p.phone})` : ''}{j < s.driverList.length - 1 ? ', ' : ''}</span>
-                              ))}
+                      {(s.driverList?.length > 0 || s.nonDriverList?.length > 0) && (() => {
+                        const allPeople = [...(s.driverList || []), ...(s.nonDriverList || [])];
+                        const phoneList = allPeople.filter(p => p.phone).map(p => p.phone).join('\n');
+                        if (!phoneList) return null;
+                        return (
+                          <div className="mt-1.5 border-t border-gray-100 pt-1.5">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-xs font-medium text-gray-600">Phone Numbers (for group chat)</span>
+                              <button
+                                type="button"
+                                onClick={() => { navigator.clipboard.writeText(phoneList); }}
+                                className="text-xs text-cardinal hover:text-cardinal-dark font-medium px-2 py-0.5 rounded border border-cardinal/30 hover:bg-cardinal/5"
+                              >
+                                Copy Phones
+                              </button>
                             </div>
-                          )}
-                          {s.nonDriverList && s.nonDriverList.length > 0 && (
-                            <div>
-                              <span className="font-medium text-gray-600">Non-drivers:</span>{' '}
-                              {s.nonDriverList.map((p, j) => (
-                                <span key={j}>{p.name}{p.studentType ? ` [${STUDENT_TYPE_LABELS[p.studentType] || p.studentType}]` : ''}{p.email ? ` ${p.email}` : ''}{p.phone ? ` (${p.phone})` : ''}{j < s.nonDriverList.length - 1 ? ', ' : ''}</span>
-                              ))}
+                            <pre className="text-xs text-gray-500 whitespace-pre-wrap bg-gray-50 rounded p-2">{phoneList}</pre>
+                          </div>
+                        );
+                      })()}
+                      {(s.driverList?.length > 0 || s.nonDriverList?.length > 0) && (() => {
+                        const eventLeadName = s.eventLead || '[EVENT LEAD NAME]';
+                        const clinicManagerName = s.clinicManager || '';
+                        const allPeople = [...(s.driverList || []), ...(s.nonDriverList || [])];
+                        const eventLeadPerson = allPeople.find(p => p.name === s.eventLead);
+                        const eventLeadPhone = eventLeadPerson?.phone || '[PHONE]';
+                        const clinicManagerPerson = clinicManagerName ? allPeople.find(p => p.name === clinicManagerName) : null;
+                        const clinicManagerPhone = clinicManagerPerson?.phone || '[PHONE]';
+                        const driverNames = (s.driverList || []).map(p => p.name).join(', ') || '[NO DRIVERS]';
+                        const badgeNames = (s.badgeHolders || []).join(', ') || '[NO BADGE HOLDERS]';
+                        const meetMatch = shift.time.split(/\s*[–\-]+\s*/);
+                        let meetTime = (meetMatch[0] || '').trim();
+                        if (!/am|pm/i.test(meetTime)) {
+                          const suffix = (meetMatch[1] || '').match(/(am|pm)/i);
+                          if (suffix) meetTime += ' ' + suffix[1];
+                        }
+                        const eventDay = shift.date.split(',')[0];
+                        const driverInstructions = {
+                          "Hope's Corner": `Drivers, the location to drive to is Hope's Corner: 748 Mercy St, Mountain View, CA 94041. Park anywhere in the parking lot.`,
+                          "Neighborhood Hands": `Drivers: The location is the 500 Coleman Ave, San Jose, CA 95110 United States. Please unload supplies and riders there, and then go park. Free parking is available across the street in the mall plaza at 543 Coleman Ave, San Jose, CA 95110.`,
+                          "Hope for the Unhoused": `Drivers: The location is 1432 S Main St, Milpitas, CA 95035. Parking is in the lot right next to it at 1452 S Main St, Milpitas, CA 95035.`,
+                          "WeHOPE": `Drivers, the location to drive to is WeHOPE: 1854 Bay Road, East Palo Alto, CA 94303. Parking is at the back of the building.`,
+                          "Helping Hands at Sunnyvale Public Library": `Drivers, the location to drive to is Sunnyvale Public Library, 665 W Olive Ave`,
+                          "WeHOPE Berryessa Safe RV Parking": `Drivers, the location to drive to is WeHOPE Berryessa Safe RV Parking: 1300 Berryessa Rd, San Jose, CA 95133. Parking is inside the gates.`,
+                        };
+                        const driverInfo = driverInstructions[shift.site] || `Drivers, the location to drive to is ${shift.address}.`;
+                        const clinicMgrLine = clinicManagerName ? ` The clinic manager is ${clinicManagerName} (${clinicManagerPhone}).` : '';
+                        const backupLeads = s.backupEventLeads || [];
+                        const backupLine = backupLeads.length > 0 ? ` ${backupLeads.join(', ')} ${backupLeads.length === 1 ? 'is' : 'are'} also trained as event ${backupLeads.length === 1 ? 'lead' : 'leads'} so feel free to lean on them for support!` : '';
+                        const script = `Hey everyone! I'm Yaneth, Clinical Outreach Committee Chair of SMOP. I won't be at the volunteer outreach event this ${eventDay}, but the event lead is ${eventLeadName} (${eventLeadPhone}) in this group chat.${clinicMgrLine}${backupLine} Thanks so much for volunteering with us!\n\n${driverNames} please park in the handicap spots closest to LK so we can load the cars with supplies - put your hazards on to prevent getting a ticket. Once we load up the cars and volunteers:\n\n${driverInfo}\n\n${badgeNames} - you have signed up for badge access to LKSC. Please make sure you bring your badge so that we have access to our supplies. If you cancel your shift, please make sure the Clinical Outreach Committee Chair is aware because we cannot access supplies without a badge.\n\nAll, please arrive at LK by ${meetTime}. We will load up cars from LK.\n\nDress code: Stanford Med or Stanford shirt (SMOP Shirt if you have one); casual but appropriate pants; closed-toed shoes.\n\nTo do on the car-ride there:\n\n1. Please review this Google Form that must be filled out for EVERY client we serve– this information must be reported to the Santa Clara Health Department and other funders to continue receiving donations. Not filling out this form for all clients really hurts our program.\nhttps://docs.google.com/forms/d/e/1FAIpQLSdYhnQ-mjQflrueQGOLF82aiJUQ6H8Gz3Mxuv0zZD4c-dI71w/viewform?usp=dialog\n\n2. Watch the below trainings (on x2 speed)\nHarm Reduction: https://drive.google.com/file/d/1SnJvIsUJ4phhDf90licbZtnNiSWswGbl/view?usp=sharing\nWorking with People Experiencing Homelessness / What You Might See at SMOP: https://drive.google.com/file/d/1AspbfAdSJXtCtYqUaYFkx9msArSrqM2I/view?usp=sharing\n\nWhen you arrive: Text when you arrive! If you have badge access, head up to 4th floor and retrieve supplies for respective location. If you don't, go to LK outside stairs until someone lets you in.\n\nFailure to alert us of cancellations by the end of today will result in being unable to volunteer for the remainder of the quarter.\n\nAny special notes for today: \n\nPlease be sure to take the laminated "Where to get help" sheets that are hanging by our supplies on the fourth floor.`;
+                        return (
+                          <div className="mt-2 border-t border-gray-100 pt-2">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-xs font-medium text-gray-600">Clinical Outreach Committee Chair Script</span>
+                              <button
+                                type="button"
+                                onClick={() => { navigator.clipboard.writeText(script); }}
+                                className="text-xs text-cardinal hover:text-cardinal-dark font-medium px-2 py-0.5 rounded border border-cardinal/30 hover:bg-cardinal/5"
+                              >
+                                Copy Script
+                              </button>
                             </div>
-                          )}
-                          {s.clinicians && s.clinicians.length > 0 && (
-                            <div>
-                              <span className="font-medium text-green-700">Clinician:</span>{' '}
-                              {s.clinicians.map((c, j) => (
-                                <span key={j} className="text-green-700">{c.name}{c.role ? ` (${c.role})` : ''}{c.phone ? ` — ${c.phone}` : ''}{j < s.clinicians.length - 1 ? ', ' : ''}</span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
+                            <pre className="text-xs text-gray-500 whitespace-pre-wrap bg-gray-50 rounded p-2 max-h-40 overflow-y-auto">{script}</pre>
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })}
               </div>
             )}
           </div>
-        )}
 
-        <div className="mt-8">
-          <button
-            onClick={() => {
-              if (!financialUnlocked) {
-                const pw = prompt('Enter financial officer password:');
-                if (pw === 'smopfinance') {
-                  setFinancialUnlocked(true);
-                  try { sessionStorage.setItem('smop_financial', '1'); } catch {}
-                  setShowFinancial(true);
-                }
-              } else {
-                setShowFinancial(!showFinancial);
-              }
-            }}
-            className="text-sm text-gray-500 hover:text-gray-700 font-medium flex items-center gap-1"
-          >
-            {showFinancial ? '▾' : '▸'} For SMOP Financial Officer
-          </button>
-          {showFinancial && financialUnlocked && (() => {
-            const monthMap = {};
-            allShifts.forEach(shift => {
-              const s = getShiftStatus(shift);
-              const dt = new Date(shift.startDateTime);
-              const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
-              const label = dt.toLocaleString('en-US', { month: 'long', year: 'numeric' });
-              if (!monthMap[key]) monthMap[key] = { label, emails: new Set() };
-              (s.driverList || []).forEach(p => {
-                if (p.email) monthMap[key].emails.add(p.email.toLowerCase().trim());
-              });
-            });
-            const months = Object.keys(monthMap).sort();
-            return (
-              <div className="mt-3 bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-4">
-                <h3 className="text-sm font-semibold text-gray-800">Volunteer Drivers — Email List by Month</h3>
-                {months.map(key => {
-                  const { label, emails } = monthMap[key];
-                  const sorted = [...emails].sort();
-                  if (sorted.length === 0) return null;
-                  return (
-                    <div key={key}>
-                      <p className="text-xs font-semibold text-gray-700 mb-1">{label} ({sorted.length} driver{sorted.length !== 1 ? 's' : ''})</p>
-                      <div className="bg-gray-50 rounded-lg p-3 text-xs text-gray-700 font-mono whitespace-pre-wrap break-all select-all">
-                        {sorted.join('\n')}
+          {pastShifts.length > 0 && (
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+              <button
+                type="button"
+                onClick={() => setShowPast(!showPast)}
+                className="text-sm text-gray-700 hover:text-gray-900 font-semibold flex items-center gap-2 w-full"
+              >
+                {showPast ? '▾' : '▸'} Past Shifts ({pastShifts.length})
+              </button>
+              {showPast && (
+                <div className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3 max-h-96 overflow-y-auto">
+                  {pastShifts.map((shift, i) => {
+                    const s = getShiftStatus(shift);
+                    const hasPeople = (s.driverList && s.driverList.length > 0) || (s.nonDriverList && s.nonDriverList.length > 0);
+                    return (
+                      <div key={i} className="bg-white rounded-lg border border-gray-100 p-3">
+                        <div className="text-sm font-medium text-gray-800">
+                          {shift.date} — {shift.site}
+                        </div>
+                        <div className="text-xs text-gray-500">{formatShiftDetails(shift)}</div>
+                        <div className="flex flex-wrap gap-3 mt-1">
+                          <span className="text-xs text-gray-400">Drivers: {s.drivers}/{(SITE_CAPACITY[shift.site] || {}).drivers || 3}</span>
+                          <span className="text-xs text-gray-400">Non-drivers: {s.nonDrivers}/{(SITE_CAPACITY[shift.site] || {}).nonDrivers || 3}</span>
+                          {s.eventLead ? (
+                            <span className="text-xs text-green-700">{s.eventLead} is the event lead</span>
+                          ) : (
+                            <span className="text-xs text-gray-400">Event lead: none</span>
+                          )}
+                          {s.backupEventLeads && s.backupEventLeads.length > 0 && (
+                            <span className="text-xs text-green-600">Backup leads: {s.backupEventLeads.join(', ')}</span>
+                          )}
+                          {s.clinicManager ? (
+                            <span className="text-xs text-blue-700">{s.clinicManager} is the clinic manager</span>
+                          ) : (
+                            <span className="text-xs text-gray-400">Clinic manager: none</span>
+                          )}
+                          {s.badgeHolders && s.badgeHolders.length > 0 && (
+                            <span className="text-xs text-indigo-600">Badge: {s.badgeHolders.join(', ')}</span>
+                          )}
+                        </div>
+                        {(hasPeople || (s.clinicians && s.clinicians.length > 0)) && (
+                          <div className="mt-1.5 text-xs text-gray-500 border-t border-gray-100 pt-1.5 space-y-0.5">
+                            {s.driverList && s.driverList.length > 0 && (
+                              <div>
+                                <span className="font-medium text-gray-600">Drivers:</span>{' '}
+                                {s.driverList.map((p, j) => (
+                                  <span key={j}>{p.name}{p.studentType ? ` [${STUDENT_TYPE_LABELS[p.studentType] || p.studentType}]` : ''}{p.email ? ` ${p.email}` : ''}{p.phone ? ` (${p.phone})` : ''}{j < s.driverList.length - 1 ? ', ' : ''}</span>
+                                ))}
+                              </div>
+                            )}
+                            {s.nonDriverList && s.nonDriverList.length > 0 && (
+                              <div>
+                                <span className="font-medium text-gray-600">Non-drivers:</span>{' '}
+                                {s.nonDriverList.map((p, j) => (
+                                  <span key={j}>{p.name}{p.studentType ? ` [${STUDENT_TYPE_LABELS[p.studentType] || p.studentType}]` : ''}{p.email ? ` ${p.email}` : ''}{p.phone ? ` (${p.phone})` : ''}{j < s.nonDriverList.length - 1 ? ', ' : ''}</span>
+                                ))}
+                              </div>
+                            )}
+                            {s.clinicians && s.clinicians.length > 0 && (
+                              <div>
+                                <span className="font-medium text-green-700">Clinician:</span>{' '}
+                                {s.clinicians.map((c, j) => (
+                                  <span key={j} className="text-green-700">{c.name}{c.role ? ` (${c.role})` : ''}{c.phone ? ` — ${c.phone}` : ''}{j < s.clinicians.length - 1 ? ', ' : ''}</span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })()}
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+            <button
+              type="button"
+              onClick={() => {
+                if (!financialUnlocked) {
+                  const pw = prompt('Enter financial officer password:');
+                  if (pw === 'smopfinance') {
+                    setFinancialUnlocked(true);
+                    try { sessionStorage.setItem('smop_financial', '1'); } catch {}
+                    setShowFinancial(true);
+                  }
+                } else {
+                  setShowFinancial(!showFinancial);
+                }
+              }}
+              className="text-sm text-gray-700 hover:text-gray-900 font-semibold flex items-center gap-2 w-full"
+            >
+              {showFinancial ? '▾' : '▸'} For SMOP Financial Officer
+            </button>
+            {showFinancial && financialUnlocked && (() => {
+              const monthMap = {};
+              allShifts.forEach(shift => {
+                const s = getShiftStatus(shift);
+                const dt = new Date(shift.startDateTime);
+                const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+                const label = dt.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+                if (!monthMap[key]) monthMap[key] = { label, emails: new Set() };
+                (s.driverList || []).forEach(p => {
+                  if (p.email) monthMap[key].emails.add(p.email.toLowerCase().trim());
+                });
+              });
+              const months = Object.keys(monthMap).sort();
+              return (
+                <div className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-4">
+                  <h3 className="text-sm font-semibold text-gray-800">Volunteer Drivers — Email List by Month</h3>
+                  {months.map(key => {
+                    const { label, emails } = monthMap[key];
+                    const sorted = [...emails].sort();
+                    if (sorted.length === 0) return null;
+                    return (
+                      <div key={key}>
+                        <p className="text-xs font-semibold text-gray-700 mb-1">{label} ({sorted.length} driver{sorted.length !== 1 ? 's' : ''})</p>
+                        <div className="bg-white rounded-lg p-3 text-xs text-gray-700 font-mono whitespace-pre-wrap break-all select-all border border-gray-100">
+                          {sorted.join('\n')}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
         </div>
       </div>
     </div>
