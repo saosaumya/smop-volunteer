@@ -308,7 +308,7 @@ function isShiftLocked(shift, form) {
   const now = new Date();
   if (now >= new Date('2027-01-06T00:00:00')) return false;
   const isMdPa = form.studentType === 'md' || form.studentType === 'pa';
-  if (form.smopFellow || form.isClinicManager || form.isEventLead || isMdPa) return false;
+  if (form.smopFellow || form.isClinicManager || form.isEventLead || form.isCareCoordinator || isMdPa) return false;
   return true;
 }
 
@@ -344,7 +344,7 @@ const CLINIC_MANAGER_ELIGIBLE = [
   { name: 'Ayu Kira', email: 'ayukira@stanford.edu' },
 ];
 
-const SAVED_FIELDS = ['name', 'email', 'phone', 'studentType', 'smopFellow', 'languages', 'canDrive', 'hasBadgeAccess', 'isEventLead', 'isClinicManager'];
+const SAVED_FIELDS = ['name', 'email', 'phone', 'studentType', 'smopFellow', 'languages', 'canDrive', 'hasBadgeAccess', 'isEventLead', 'isClinicManager', 'isCareCoordinator'];
 const STORAGE_KEY = 'smop-volunteer-info';
 
 function loadSavedInfo() {
@@ -378,6 +378,7 @@ export default function VolunteerSignUp() {
       hasBadgeAccess: false,
       isEventLead: false,
       isClinicManager: false,
+      isCareCoordinator: false,
       shifts: [],
       notes: '',
       preAssessment: {},
@@ -439,7 +440,7 @@ export default function VolunteerSignUp() {
   const availableShifts = useMemo(() => {
     return futureShifts
       .filter(shift => isShiftAllowed(shift, form));
-  }, [futureShifts, form.languages, form.smopFellow, form.studentType, form.isClinicManager, form.isEventLead]);
+  }, [futureShifts, form.languages, form.smopFellow, form.studentType, form.isClinicManager, form.isEventLead, form.isCareCoordinator]);
 
   const handleLanguageToggle = (lang) => {
     setForm(prev => ({
@@ -506,6 +507,9 @@ export default function VolunteerSignUp() {
     if (!form.isEventLead && !s.eventLead) {
       reserved += 1;
     }
+    if (!form.isCareCoordinator) {
+      reserved += Math.max(0, 2 - (s.careCoordinatorCount || 0));
+    }
     return Math.max(0, totalCap - reserved);
   }
 
@@ -561,6 +565,7 @@ export default function VolunteerSignUp() {
           hasBadgeAccess: form.hasBadgeAccess,
           isEventLead: form.isEventLead,
           isClinicManager: form.isClinicManager,
+          isCareCoordinator: form.isCareCoordinator,
           shifts: shiftsFormatted,
           shiftsStructured: shiftsStructured,
           notes: form.notes,
@@ -616,7 +621,7 @@ export default function VolunteerSignUp() {
               Need to cancel a shift? Email SMOP Clinical Outreach Committee Chair <a href="mailto:yanethp@stanford.edu" className="text-cardinal hover:underline">yanethp@stanford.edu</a>.
             </p>
             <button
-              onClick={() => { setStatus('idle'); setForm({ name: '', email: '', phone: '', studentType: '', affiliation: '', smopFellow: false, languages: [], canDrive: false, hasBadgeAccess: false, isEventLead: false, isClinicManager: false, shifts: [], notes: '' }); }}
+              onClick={() => { setStatus('idle'); setForm({ name: '', email: '', phone: '', studentType: '', affiliation: '', smopFellow: false, languages: [], canDrive: false, hasBadgeAccess: false, isEventLead: false, isClinicManager: false, isCareCoordinator: false, shifts: [], notes: '' }); }}
               className="mt-6 text-sm text-cardinal font-semibold hover:underline"
             >
               Sign up for more shifts
@@ -775,6 +780,20 @@ export default function VolunteerSignUp() {
                     </label>
                   </div>
                 )}
+
+                <div>
+                  <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
+                    <input
+                      type="checkbox" checked={form.isCareCoordinator}
+                      onChange={e => setForm(f => ({ ...f, isCareCoordinator: e.target.checked }))}
+                      className="accent-cardinal mt-0.5"
+                    />
+                    <div>
+                      <span className="font-medium">I am signing up as the Care Coordinator / Case Manager</span>
+                      <p className="text-xs text-red-600 mt-0.5">Only sign up for this if you have been specifically trained as a SMOP Care Coordinator.</p>
+                    </div>
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -1059,6 +1078,9 @@ export default function VolunteerSignUp() {
                         ) : (
                           <span className="text-xs text-orange-600">Clinic manager: open</span>
                         )}
+                        <span className={`text-xs ${(s.careCoordinatorCount || 0) >= 2 ? 'text-green-600' : 'text-orange-600'}`}>
+                          Care coordinators: {s.careCoordinatorCount || 0}/2
+                        </span>
                         {s.badgeHolders && s.badgeHolders.length > 0 ? (
                           <span className="text-xs text-green-600">Badge: {s.badgeHolders.join(', ')}</span>
                         ) : (s.drivers + s.nonDrivers) > 0 ? (

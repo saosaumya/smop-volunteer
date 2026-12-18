@@ -116,7 +116,7 @@ function doPost(e) {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Student Volunteers');
     if (!sheet) {
       sheet = SpreadsheetApp.getActiveSpreadsheet().insertSheet('Student Volunteers');
-      sheet.appendRow(['Timestamp', 'Name', 'Email', 'Phone', 'StudentType', 'Affiliation', 'SmopFellow', 'Languages', 'Shifts', 'Notes', 'CanDrive', 'HasBadgeAccess', 'IsEventLead', 'IsClinicManager']);
+      sheet.appendRow(['Timestamp', 'Name', 'Email', 'Phone', 'StudentType', 'Affiliation', 'SmopFellow', 'Languages', 'Shifts', 'Notes', 'CanDrive', 'HasBadgeAccess', 'IsEventLead', 'IsClinicManager', 'IsCareCoordinator']);
     }
 
     var shifts = Array.isArray(data.shifts) ? data.shifts.join('\n') : String(data.shifts);
@@ -143,7 +143,8 @@ function doPost(e) {
       data.canDrive || false,
       data.hasBadgeAccess || false,
       data.isEventLead || false,
-      data.isClinicManager || false
+      data.isClinicManager || false,
+      data.isCareCoordinator || false
     ]);
     SpreadsheetApp.flush();
 
@@ -167,7 +168,8 @@ function doPost(e) {
         data.canDrive || false,
         data.hasBadgeAccess || false,
         data.isEventLead || false,
-        data.isClinicManager || false
+        data.isClinicManager || false,
+        data.isCareCoordinator || false
       ]);
       SpreadsheetApp.flush();
       auditLog_('RETRY_SIGNUP', data.email, data.name, shifts);
@@ -332,7 +334,7 @@ function doGet(e) {
           var siteMatch = line.match(/—\s+(.+?)\s+\(/);
           if (dateMatch && siteMatch) {
             var key = dateMatch[1] + '|' + siteMatch[1];
-            if (!result[key]) result[key] = { drivers: 0, nonDrivers: 0, eventLead: '', backupEventLeads: [], clinicManager: '', driverList: [], nonDriverList: [], badgeHolders: [], clinicians: [], mandarinCount: 0, mdPaCount: 0 };
+            if (!result[key]) result[key] = { drivers: 0, nonDrivers: 0, eventLead: '', backupEventLeads: [], clinicManager: '', driverList: [], nonDriverList: [], badgeHolders: [], clinicians: [], mandarinCount: 0, mdPaCount: 0, careCoordinatorCount: 0 };
             var studentType = String(data[i][4] || '').toLowerCase();
             var person = { name: name, email: String(email), phone: String(phone), studentType: studentType, languages: String(data[i][7] || '') };
             if (studentType === 'md' || studentType === 'pa') {
@@ -360,6 +362,10 @@ function doGet(e) {
             }
             if ((isClinicMgr === true || isClinicMgr === 'true' || isClinicMgr === 'TRUE') && !result[key].clinicManager) {
               result[key].clinicManager = name;
+            }
+            var isCareCoord = data[i][14];
+            if (isCareCoord === true || isCareCoord === 'true' || isCareCoord === 'TRUE') {
+              result[key].careCoordinatorCount++;
             }
           }
         });
@@ -982,7 +988,7 @@ function validateVolunteerCapacity_(sheet, data) {
       var siteMatch = line.match(/—\s+(.+?)\s+\(/);
       if (dateMatch && siteMatch) {
         var key = dateMatch[1] + '|' + siteMatch[1];
-        if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false };
+        if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false, careCoordinatorCount: 0 };
         if (rowCanDrive === true || rowCanDrive === 'true' || rowCanDrive === 'TRUE') {
           counts[key].drivers++;
         } else {
@@ -994,6 +1000,8 @@ function validateVolunteerCapacity_(sheet, data) {
         if (rowIsClinicMgr === true || rowIsClinicMgr === 'true' || rowIsClinicMgr === 'TRUE') counts[key].hasClinicManager = true;
         var rowIsEventLead = rows[i][12];
         if (rowIsEventLead === true || rowIsEventLead === 'true' || rowIsEventLead === 'TRUE') counts[key].hasEventLead = true;
+        var rowIsCareCoord = rows[i][14];
+        if (rowIsCareCoord === true || rowIsCareCoord === 'true' || rowIsCareCoord === 'TRUE') counts[key].careCoordinatorCount++;
       }
     });
   }
@@ -1023,6 +1031,7 @@ function validateVolunteerCapacity_(sheet, data) {
   var canDrive = data.canDrive === true || data.canDrive === 'true';
   var isEventLead = data.isEventLead === true || data.isEventLead === 'true';
   var isClinicManager = data.isClinicManager === true || data.isClinicManager === 'true';
+  var isCareCoordinator = data.isCareCoordinator === true || data.isCareCoordinator === 'true';
   var smopFellow = data.smopFellow === true || data.smopFellow === 'true';
   if (isClinicManager) {
     var CLINIC_MANAGER_EMAILS = ['jeanchun@stanford.edu', 'mzhang08@stanford.edu', 'londonsl@stanford.edu', 'ashleyt7@stanford.edu', 'ayukira@stanford.edu'];
@@ -1108,8 +1117,8 @@ function validateVolunteerCapacity_(sheet, data) {
     if (sd > q1End2027) {
       return 'Sign-ups for this shift are not yet open.';
     }
-    if (now < q1Unlock && !isMdPa && !isClinicManager && !isEventLead && !smopFellow) {
-      return 'Sign-ups for Q1 2027 shifts are currently open only to SMOP Fellows, clinic managers, event leads, and MD/PA students.';
+    if (now < q1Unlock && !isMdPa && !isClinicManager && !isEventLead && !isCareCoordinator && !smopFellow) {
+      return 'Sign-ups for Q1 2027 shifts are currently open only to SMOP Fellows, clinic managers, event leads, care coordinators, and MD/PA students.';
     }
   }
 
@@ -1123,7 +1132,7 @@ function validateVolunteerCapacity_(sheet, data) {
     var key = dateMatch[1] + '|' + siteMatch[1];
     var site = siteMatch[1];
     var cap = SITE_CAPACITY[site] || { drivers: 3, nonDrivers: 5 };
-    var c = counts[key] || { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false };
+    var c = counts[key] || { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false, careCoordinatorCount: 0 };
 
     var totalCap = cap.drivers + cap.nonDrivers;
     var totalPeople = c.drivers + c.nonDrivers;
@@ -1141,6 +1150,9 @@ function validateVolunteerCapacity_(sheet, data) {
     if (!isEventLead && !c.hasEventLead) {
       reserved += 1;
     }
+    if (!isCareCoordinator) {
+      reserved += Math.max(0, 2 - (c.careCoordinatorCount || 0));
+    }
     var effectiveCap = Math.max(0, totalCap - reserved);
 
     if (totalPeople >= effectiveCap) {
@@ -1153,16 +1165,17 @@ function validateVolunteerCapacity_(sheet, data) {
 
     // Assign as driver if possible, otherwise non-driver
     if (canDrive && c.drivers < cap.drivers) {
-      if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false };
+      if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false, careCoordinatorCount: 0 };
       counts[key].drivers++;
     } else {
-      if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false };
+      if (!counts[key]) counts[key] = { drivers: 0, nonDrivers: 0, mdPaCount: 0, mandarinCount: 0, hasClinicManager: false, hasEventLead: false, careCoordinatorCount: 0 };
       counts[key].nonDrivers++;
     }
     if (isMdPa) counts[key].mdPaCount++;
     if (speaksMandarin) counts[key].mandarinCount++;
     if (isClinicManager) counts[key].hasClinicManager = true;
     if (isEventLead) counts[key].hasEventLead = true;
+    if (isCareCoordinator) counts[key].careCoordinatorCount++;
   }
 
   return null; // all shifts valid
