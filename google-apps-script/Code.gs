@@ -288,7 +288,7 @@ function doGet(e) {
         shiftLines.forEach(function(line) {
           line = line.trim();
           if (!line) return;
-          var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+)/);
+          var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+(?:,?\s+\d{4})?)/);
           var siteMatch = line.match(/—\s+(.+?)\s+\(/);
           if (dateMatch && siteMatch) {
             var key = dateMatch[1] + '|' + siteMatch[1];
@@ -330,7 +330,7 @@ function doGet(e) {
         shiftLines.forEach(function(line) {
           line = line.trim();
           if (!line) return;
-          var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+)/);
+          var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+(?:,?\s+\d{4})?)/);
           var siteMatch = line.match(/—\s+(.+?)\s+\(/);
           if (dateMatch && siteMatch) {
             var key = dateMatch[1] + '|' + siteMatch[1];
@@ -386,7 +386,7 @@ function doGet(e) {
         clinLines.forEach(function(line) {
           line = line.trim();
           if (!line) return;
-          var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+)/);
+          var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+(?:,?\s+\d{4})?)/);
           var siteMatch = line.match(/—\s+(.+?)\s+\(/);
           if (dateMatch && siteMatch) {
             var dateKey = dateMatch[1];
@@ -657,9 +657,9 @@ function scheduleReminders_(sheetName, email, name, shifts, variant) {
 
   var shiftLines = Array.isArray(shifts) ? shifts : [String(shifts)];
   shiftLines.forEach(function(shiftText) {
-    var dateMatch = shiftText.match(/^[A-Za-z]+,\s+([A-Za-z]+\s+\d+)/);
+    var dateMatch = shiftText.match(/^[A-Za-z]+,\s+([A-Za-z]+\s+\d+)(?:,?\s+(\d{4}))?/);
     if (dateMatch) {
-      var shiftDate = new Date(dateMatch[1] + ', 2026');
+      var shiftDate = new Date(dateMatch[1] + ', ' + (dateMatch[2] || '2026'));
       reminderSheet.appendRow([
         email,
         name,
@@ -746,13 +746,14 @@ function buildIcs(shiftsInput, attendeeName, attendeeEmail, type) {
       line = line.trim();
       if (!line) return;
 
-      var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+)/);
+      var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+(?:,?\s+\d{4})?)/);
       var siteMatch = line.match(/—\s+(.+?)\s+\(/);
       var timeMatch = line.match(/\((\d+:\d+)\s/);
       var addressMatch = line.match(/,\s+(\d+.+?)\)$/);
 
       if (dateMatch) {
-        var eventDate = new Date(dateMatch[1] + ', 2026');
+        var dateStr = dateMatch[1];
+        var eventDate = /\d{4}/.test(dateStr) ? new Date(dateStr) : new Date(dateStr + ', 2026');
         if (timeMatch) {
           var timeParts = timeMatch[1].split(':');
           eventDate.setHours(parseInt(timeParts[0]), parseInt(timeParts[1]));
@@ -984,7 +985,7 @@ function validateVolunteerCapacity_(sheet, data) {
     lines.forEach(function(line) {
       line = line.trim();
       if (!line) return;
-      var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+)/);
+      var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+(?:,?\s+\d{4})?)/);
       var siteMatch = line.match(/—\s+(.+?)\s+\(/);
       if (dateMatch && siteMatch) {
         var key = dateMatch[1] + '|' + siteMatch[1];
@@ -1084,9 +1085,9 @@ function validateVolunteerCapacity_(sheet, data) {
       for (var rl = 0; rl < rowLines.length; rl++) {
         var rl_trimmed = rowLines[rl].trim();
         if (!rl_trimmed) continue;
-        var rlDateMatch = rl_trimmed.match(/^[A-Za-z]+,\s+([A-Za-z]+\s+\d+)/);
+        var rlDateMatch = rl_trimmed.match(/^[A-Za-z]+,\s+([A-Za-z]+\s+\d+)(?:,?\s+(\d{4}))?/);
         if (rlDateMatch) {
-          var rlDate = new Date(rlDateMatch[1] + ', 2026').getTime();
+          var rlDate = new Date(rlDateMatch[1] + ', ' + (rlDateMatch[2] || '2026')).getTime();
           if (rlDate < QUARTER_START) continue;
         }
         existingShiftCount++;
@@ -1094,8 +1095,8 @@ function validateVolunteerCapacity_(sheet, data) {
     }
     var newShiftCount = shiftLines.filter(function(l) {
       if (!l.trim()) return false;
-      var m = l.trim().match(/^[A-Za-z]+,\s+([A-Za-z]+\s+\d+)/);
-      if (m) { return new Date(m[1] + ', 2026').getTime() >= QUARTER_START; }
+      var m = l.trim().match(/^[A-Za-z]+,\s+([A-Za-z]+\s+\d+)(?:,?\s+(\d{4}))?/);
+      if (m) { return new Date(m[1] + ', ' + (m[2] || '2026')).getTime() >= QUARTER_START; }
       return true;
     }).length;
     if (existingShiftCount + newShiftCount > MAX_SHIFTS_NON_MDPA) {
@@ -1125,7 +1126,7 @@ function validateVolunteerCapacity_(sheet, data) {
   for (var j = 0; j < shiftLines.length; j++) {
     var line = shiftLines[j].trim();
     if (!line) continue;
-    var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+)/);
+    var dateMatch = line.match(/^([A-Za-z]+,\s+[A-Za-z]+\s+\d+(?:,?\s+\d{4})?)/);
     var siteMatch = line.match(/—\s+(.+?)\s+\(/);
     if (!dateMatch || !siteMatch) continue;
 
@@ -1139,7 +1140,8 @@ function validateVolunteerCapacity_(sheet, data) {
 
     // Reservations reduce effective capacity for users not in the reserved category
     var reserved = 0;
-    var shiftDate = (structured[j] && structured[j].startDateTime) ? new Date(structured[j].startDateTime) : new Date(dateMatch[1].replace(/^[A-Za-z]+,\s+/, '') + ', 2026');
+    var dateStr = dateMatch[1].replace(/^[A-Za-z]+,\s+/, '');
+    var shiftDate = (structured[j] && structured[j].startDateTime) ? new Date(structured[j].startDateTime) : (/\d{4}/.test(dateStr) ? new Date(dateStr) : new Date(dateStr + ', 2026'));
     var daysUntil = (shiftDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
     if (!isMdPa && daysUntil > 7) {
       reserved += Math.max(0, 2 - (c.mdPaCount || 0));
