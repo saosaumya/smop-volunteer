@@ -587,6 +587,27 @@ export default function VolunteerSignUp() {
 
   const showMandarinNotice = form.languages.includes('mandarin') && !form.smopFellow;
 
+  const SIGNUPS_PAUSED = true;
+
+  if (SIGNUPS_PAUSED) {
+    return (
+      <div className="bg-gray-50 min-h-screen">
+        <div className="bg-gradient-to-br from-cardinal to-cardinal-dark text-white py-12">
+          <div className="max-w-2xl mx-auto px-4">
+            <h1 className="text-3xl font-bold mb-2">Stanford Medicine Outreach Program</h1>
+            <p className="text-white/80">Volunteer Sign-Up</p>
+          </div>
+        </div>
+        <div className="max-w-2xl mx-auto px-4 py-12">
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
+            <HiExclamationCircle className="mx-auto text-yellow-500 mb-3" size={48} />
+            <p className="text-gray-800 text-lg">Hello all, SMOP shifts are temporarily on pause for sign-ups while we sort out some issues with the sign ups. We hope this will be back online by December 25th.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-gray-50">
       <div className="bg-gradient-to-br from-cardinal to-cardinal-dark text-white py-12">
@@ -810,7 +831,7 @@ export default function VolunteerSignUp() {
               <div className="flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3">
                 <HiInformationCircle className="text-blue-600 shrink-0 mt-0.5" size={18} />
                 <p className="text-sm text-blue-800">
-                  Non-MD/PA students are limited to 8 shifts per quarter to ensure fair access for all volunteers.
+                  Non-MD/PA students are limited to 7 shifts per quarter to ensure fair access for all volunteers.
                 </p>
               </div>
             )}
@@ -855,10 +876,10 @@ export default function VolunteerSignUp() {
                 )}
                 {availableShifts.map((shift, i) => {
                   if (isSignupClosed(shift)) return null;
-                  if (isShiftFull(shift) && !form.shifts.includes(i)) return null;
                   const tag = getSiteTag(shift, form);
                   const s = getShiftStatus(shift);
                   const slot = getSlotForUser(shift);
+                  const full = isShiftFull(shift) && !form.shifts.includes(i);
 
                   const hasPeople = (s.driverList && s.driverList.length > 0) || (s.nonDriverList && s.nonDriverList.length > 0);
 
@@ -867,17 +888,19 @@ export default function VolunteerSignUp() {
                   const filled = s.drivers + s.nonDrivers;
 
                   return (
-                    <div key={i} className="rounded px-2 py-2 hover:bg-gray-50">
-                      <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
+                    <div key={i} className={`rounded px-2 py-2 ${full ? 'opacity-50' : 'hover:bg-gray-50'}`}>
+                      <label className={`flex items-start gap-2 text-sm text-gray-700 ${full ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                         <input
                           type="checkbox" checked={form.shifts.includes(i)}
                           onChange={() => handleShiftToggle(i)}
                           className="accent-cardinal mt-0.5"
+                          disabled={full}
                         />
                         <div className="flex-1">
                           <div>
                             <span className="font-medium">{shift.date}</span> — {shift.site}
-                            {tag && (
+                            {full && <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full text-red-700 bg-red-50">Full</span>}
+                            {tag && !full && (
                               <span className={`ml-2 text-xs font-semibold px-2 py-0.5 rounded-full ${tag.color}`}>{tag.text}</span>
                             )}
                           </div>

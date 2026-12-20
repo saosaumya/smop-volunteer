@@ -1072,7 +1072,7 @@ function validateVolunteerCapacity_(sheet, data) {
   var isMdPa = studentType === 'md' || studentType === 'pa';
 
   // Per-student shift limit: 8 shifts for non-MD/PA students
-  var MAX_SHIFTS_NON_MDPA = 8;
+  var MAX_SHIFTS_NON_MDPA = 7;
   if (!isMdPa) {
     var volunteerEmail = String(data.email || '').toLowerCase().trim();
     var QUARTER_START = new Date('2026-09-22').getTime();
