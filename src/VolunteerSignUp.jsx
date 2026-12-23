@@ -598,10 +598,144 @@ export default function VolunteerSignUp() {
             <p className="text-white/80">Volunteer Sign-Up</p>
           </div>
         </div>
-        <div className="max-w-2xl mx-auto px-4 py-12">
+        <div className="max-w-2xl mx-auto px-4 py-12 space-y-6">
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
             <HiExclamationCircle className="mx-auto text-yellow-500 mb-3" size={48} />
             <p className="text-gray-800 text-lg">Hello all, SMOP shifts are temporarily on pause for sign-ups while we sort out some issues with the sign ups. We hope this will be back online by December 25th.</p>
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+            <button
+              type="button"
+              onClick={() => {
+                if (!coordinatorUnlocked) {
+                  const pw = prompt('Enter coordinator password:');
+                  if (pw === 'saumrocks') {
+                    setCoordinatorUnlocked(true);
+                    try { sessionStorage.setItem('smop_coord', '1'); } catch {}
+                    setShowCoordinator(true);
+                  } else if (pw !== null) {
+                    alert('Incorrect password.');
+                  }
+                } else {
+                  setShowCoordinator(!showCoordinator);
+                }
+              }}
+              className="text-sm text-gray-700 hover:text-gray-900 font-semibold flex items-center gap-2 w-full"
+            >
+              {showCoordinator ? '▾' : '▸'} Coordinator / Event Lead View
+            </button>
+            {showCoordinator && coordinatorUnlocked && (
+              <div className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3 max-h-96 overflow-y-auto">
+                {futureShifts.map((shift, i) => {
+                  const s = getShiftStatus(shift);
+                  const hasPeople = (s.driverList && s.driverList.length > 0) || (s.nonDriverList && s.nonDriverList.length > 0);
+                  if (!hasPeople && !(s.clinicians && s.clinicians.length > 0)) return null;
+                  return (
+                    <div key={i} className="bg-white rounded-lg border border-gray-100 p-3">
+                      <div className="text-sm font-medium text-gray-800">{shift.date} — {shift.site}</div>
+                      <div className="text-xs text-gray-500">{formatShiftDetails(shift)}</div>
+                      <div className="flex flex-wrap gap-3 mt-1">
+                        <span className={`text-xs ${s.drivers < s.capDrivers ? 'text-orange-600' : 'text-gray-400'}`}>
+                          Drivers: {s.drivers}/{s.capDrivers}
+                        </span>
+                        <span className={`text-xs ${s.nonDrivers >= s.capNonDrivers ? 'text-orange-600' : 'text-gray-400'}`}>
+                          Non-drivers: {s.nonDrivers}/{s.capNonDrivers}
+                        </span>
+                        {s.eventLead ? (
+                          <span className="text-xs text-green-600">{s.eventLead} is the event lead</span>
+                        ) : (
+                          <span className="text-xs text-orange-600">Event lead: open</span>
+                        )}
+                        {s.backupEventLeads && s.backupEventLeads.length > 0 && (
+                          <span className="text-xs text-green-600">Backup leads: {s.backupEventLeads.join(', ')}</span>
+                        )}
+                        {s.clinicManager ? (
+                          <span className="text-xs text-green-600">{s.clinicManager} is the clinic manager</span>
+                        ) : (
+                          <span className="text-xs text-orange-600">Clinic manager: open</span>
+                        )}
+                        <span className={`text-xs ${(s.careCoordinatorCount || 0) >= 2 ? 'text-green-600' : 'text-orange-600'}`}>
+                          Care coordinators: {s.careCoordinatorCount || 0}/2
+                        </span>
+                        {s.badgeHolders && s.badgeHolders.length > 0 ? (
+                          <span className="text-xs text-green-600">Badge: {s.badgeHolders.join(', ')}</span>
+                        ) : (s.drivers + s.nonDrivers) > 0 ? (
+                          <span className="text-xs font-bold text-red-600">⚠ NO BADGE ACCESS — must be resolved before event day</span>
+                        ) : null}
+                      </div>
+                      <div className="mt-1.5 text-xs text-gray-500 border-t border-gray-100 pt-1.5 space-y-0.5">
+                        {s.driverList && s.driverList.length > 0 && (
+                          <div>
+                            <span className="font-medium text-gray-600">Drivers:</span>{' '}
+                            {s.driverList.map((p, j) => {
+                              const rmKey = `${p.name}|${shift.date}|${shift.site}`;
+                              return (
+                                <span key={j}>
+                                  {p.name}{p.studentType ? ` [${STUDENT_TYPE_LABELS[p.studentType] || p.studentType}]` : ''}{p.languages ? ` {${p.languages}}` : ''}{p.email ? ` ${p.email}` : ''}{p.phone ? ` (${p.phone})` : ''}
+                                  <button type="button" onClick={() => handleRemoveVolunteer(p.name, shift.date, shift.site)} disabled={removing === rmKey} className="ml-1 text-red-400 hover:text-red-600 font-bold" title={`Remove ${p.name}`}>{removing === rmKey ? '...' : '✕'}</button>
+                                  {j < s.driverList.length - 1 ? ', ' : ''}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {s.nonDriverList && s.nonDriverList.length > 0 && (
+                          <div>
+                            <span className="font-medium text-gray-600">Non-drivers:</span>{' '}
+                            {s.nonDriverList.map((p, j) => {
+                              const rmKey = `${p.name}|${shift.date}|${shift.site}`;
+                              return (
+                                <span key={j}>
+                                  {p.name}{p.studentType ? ` [${STUDENT_TYPE_LABELS[p.studentType] || p.studentType}]` : ''}{p.languages ? ` {${p.languages}}` : ''}{p.email ? ` ${p.email}` : ''}{p.phone ? ` (${p.phone})` : ''}
+                                  <button type="button" onClick={() => handleRemoveVolunteer(p.name, shift.date, shift.site)} disabled={removing === rmKey} className="ml-1 text-red-400 hover:text-red-600 font-bold" title={`Remove ${p.name}`}>{removing === rmKey ? '...' : '✕'}</button>
+                                  {j < s.nonDriverList.length - 1 ? ', ' : ''}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {s.clinicians && s.clinicians.length > 0 && (
+                          <div>
+                            <span className="font-medium text-green-700">Clinician:</span>{' '}
+                            {s.clinicians.map((c, j) => {
+                              const rmKey = `${c.name}|${shift.date}|${shift.site}`;
+                              return (
+                                <span key={j} className="text-green-700">
+                                  {c.name}{c.role ? ` (${c.role})` : ''}{c.phone ? ` — ${c.phone}` : ''}
+                                  <button type="button" onClick={() => handleRemoveVolunteer(c.name, shift.date, shift.site, 'remove-clinician')} disabled={removing === rmKey} className="ml-1 text-red-400 hover:text-red-600 font-bold" title={`Remove ${c.name}`}>{removing === rmKey ? '...' : '✕'}</button>
+                                  {j < s.clinicians.length - 1 ? ', ' : ''}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                      {(s.driverList?.length > 0 || s.nonDriverList?.length > 0) && (() => {
+                        const allPeople = [...(s.driverList || []), ...(s.nonDriverList || [])];
+                        const phoneList = allPeople.filter(p => p.phone).map(p => p.phone).join('\n');
+                        if (!phoneList) return null;
+                        return (
+                          <div className="mt-1.5 border-t border-gray-100 pt-1.5">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-xs font-medium text-gray-600">Phone Numbers (for group chat)</span>
+                              <button
+                                type="button"
+                                onClick={() => { navigator.clipboard.writeText(phoneList); }}
+                                className="text-xs text-cardinal hover:text-cardinal-dark font-medium px-2 py-0.5 rounded border border-cardinal/30 hover:bg-cardinal/5"
+                              >
+                                Copy Phones
+                              </button>
+                            </div>
+                            <pre className="text-xs text-gray-500 whitespace-pre-wrap bg-gray-50 rounded p-2">{phoneList}</pre>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
